@@ -3,6 +3,22 @@ entries:
   pnex:
   - apiVersion: v2
     appVersion: latest
+    created: "2026-11-30T10:14:45.086825288Z"
+    description: PNeX on Kubernetes — API, job worker, Rauthy (OIDC), OpenObserve,
+      Valkey, RustFS and a CloudNativePG database.
+    digest: 1807756eaa6e3de04056c4e004b340dceb3668282dc1a65cca6b0fa8c2cd6ca5
+    home: https://pnex.io
+    icon: https://pnex.io/logo.png
+    kubeVersion: '>=1.27.0-0'
+    name: pnex
+    sources:
+    - https://github.com/Pnex/pnex-deploy
+    type: application
+    urls:
+    - https://github.com/Pnex/pnex-deploy/releases/download/pnex-0.3.5/pnex-0.3.5.tgz
+    version: 0.3.5
+  - apiVersion: v2
+    appVersion: latest
     created: "2026-11-30T09:53:38.338037204Z"
     description: PNeX on Kubernetes — API, job worker, Rauthy (OIDC), OpenObserve,
       Valkey, RustFS and a CloudNativePG database.
@@ -98,4 +114,4 @@ entries:
     urls:
     - https://github.com/Pnex/pnex-deploy/releases/download/pnex-runner-0.1.0/pnex-runner-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-30T09:53:38.338059255Z"
+generated: "2026-11-30T10:14:45.086843227Z"
