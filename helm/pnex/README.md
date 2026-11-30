@@ -1,6 +1,6 @@
 # pnex
 
-![Version: 0.3.3](https://img.shields.io/badge/Version-0.3.3-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: latest](https://img.shields.io/badge/AppVersion-latest-informational?style=flat-square)
+![Version: 0.3.4](https://img.shields.io/badge/Version-0.3.4-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: latest](https://img.shields.io/badge/AppVersion-latest-informational?style=flat-square)
 
 PNeX on Kubernetes — API, job worker, Rauthy (OIDC), OpenObserve, Valkey, RustFS and a CloudNativePG database.
 
@@ -110,7 +110,7 @@ Kubernetes: `>=1.27.0-0`
 | rauthy.resources.requests.memory | string | `"128Mi"` |  |
 | rauthy.trustedProxies | string | `"10.0.0.0/8\n172.16.0.0/12\n192.168.0.0/16"` | Ranges Rauthy trusts X-Forwarded-For from (newline separated): the pod CIDR of the ingress controller and of the chart's own jobs. Default: the private ranges, which cover every CNI (k3s 10.42/16, microk8s 10.1/16, kind 10.244/16...). Narrow it to the pod CIDR on a shared cluster. Untrusted peers get "Invalid IP Address" (login broken). |
 | rustfs.bucket | string | `"pnex"` |  |
-| rustfs.image | string | `"rustfs/rustfs:1.0.0-rc.6"` |  |
+| rustfs.image | string | `"rustfs/rustfs:1.0.7"` |  |
 | rustfs.initImage | string | `"amazon/aws-cli:2.42.7"` | One-shot bucket creation (AWS CLI — no MinIO product in the stack). |
 | rustfs.persistence.size | string | `"10Gi"` |  |
 | rustfs.persistence.storageClass | string | `""` |  |

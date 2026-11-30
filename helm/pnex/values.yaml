@@ -391,7 +391,7 @@ openobserve:
 
 # ── RustFS (S3-compatible store: firmware artefacts + media) ────────────
 rustfs:
-  image: rustfs/rustfs:1.0.0-rc.6
+  image: rustfs/rustfs:1.0.7
   bucket: pnex
   region: us-east-1
   persistence:

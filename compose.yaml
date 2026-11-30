@@ -214,7 +214,7 @@ services:
 
   # S3-compatible object store (profile `s3`): firmware artefacts + media.
   rustfs:
-    image: rustfs/rustfs:1.0.0-rc.6
+    image: rustfs/rustfs:1.0.7
     profiles: ["s3"]
     restart: unless-stopped
     logging: *logging
