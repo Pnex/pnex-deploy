@@ -13,6 +13,71 @@ helm repo update
 helm install {{ template "chart.name" . }} pnex/{{ template "chart.name" . }} -f my-values.yaml
 ```
 
+## Sign-in providers (SSO)
+
+`rauthy.providers` adds "Sign in with …" buttons to the login page. A
+post-install/upgrade job creates or updates each provider in Rauthy by its
+`name`. A provider removed from the list stays in Rauthy: set
+`enabled: false` to switch it off.
+
+```yaml
+rauthy:
+  registration: false            # no self-registration with a password
+  providers:
+    - name: Microsoft
+      preset: microsoft
+      tenant: <tenant-id>        # or common, organizations, consumers
+      clientId: <application-id>
+      existingSecret: { name: pnex-sso, key: microsoft }
+      autoOnboarding: true       # create the account on first sign-in
+    - name: Google
+      preset: google
+      clientId: <client-id>
+      existingSecret: { name: pnex-sso, key: google }
+    - name: GitHub
+      preset: github
+      clientId: <client-id>
+      existingSecret: { name: pnex-sso, key: github }
+    - name: Company SSO           # any OIDC provider
+      issuer: https://sso.example.com/realms/main
+      authorizationEndpoint: https://sso.example.com/realms/main/protocol/openid-connect/auth
+      tokenEndpoint: https://sso.example.com/realms/main/protocol/openid-connect/token
+      userinfoEndpoint: https://sso.example.com/realms/main/protocol/openid-connect/userinfo
+      jwksEndpoint: https://sso.example.com/realms/main/protocol/openid-connect/certs
+      clientId: <client-id>
+      existingSecret: { name: pnex-sso, key: company }
+```
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `name` | required | Button label and identity of the provider in Rauthy. Letters, digits, `-` and spaces. |
+| `preset` | empty | `microsoft`, `google`, `github`, or empty for any OIDC provider (then the four endpoints are required, `jwksEndpoint` is optional). |
+| `tenant` | `common` | Microsoft only. |
+| `clientId` | required | Client id given by the provider. |
+| `existingSecret` | none | `{name, key}` of the Secret that holds the client secret. Without it, `usePkce` must stay true. |
+| `scope` | preset value | `openid profile email` (GitHub: `user:email`). |
+| `usePkce` | true (GitHub: false) | |
+| `enabled` | true | |
+| `autoOnboarding` | false | Create the Rauthy account on the first sign-in. When false, only existing accounts can sign in. |
+| `autoLink` | false | Attach the sign-in to an existing account with the same e-mail. Keep it false with a multi-tenant provider: another tenant can set any e-mail on its accounts. |
+
+Register this callback URL at each provider:
+`https://<publicHost>/auth/v1/providers/callback`.
+
+**Restrict sign-in to your company.** Rauthy checks no e-mail domain on a
+provider sign-in. Restrict access at the provider:
+
+- Microsoft: set `tenant` to your tenant id, and turn on "Assignment
+  required" on the Enterprise application (otherwise guest accounts of the
+  tenant can sign in too).
+- Google: create the OAuth app with the user type "Internal".
+- GitHub: no restriction is possible.
+
+**Installs created before chart 0.5.0.** Rauthy reads its bootstrap API key
+on the first start only. Before you add providers, open the Rauthy admin UI
+(API Keys) and give the key `pnex-install` the group `AuthProviders` (read,
+create, update). Otherwise the job stops with this instruction.
+
 {{ template "chart.homepageLine" . }}
 
 {{ template "chart.sourcesSection" . }}

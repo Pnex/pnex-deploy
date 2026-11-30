@@ -421,29 +421,10 @@ rauthy:
   branding:
     enabled: true
     image: curlimages/curl:8.23.0
-  # -- Upstream sign-in providers: one button each on the login page. A
-  # post-install/upgrade job creates or updates them by `name`; a provider
-  # removed from this list stays in Rauthy (set `enabled: false` instead).
-  # `preset`: `microsoft` (with `tenant`: common, organizations, consumers or
-  # a tenant id), `google`, `github`, or empty for any OIDC provider, which
-  # then needs `issuer`, `authorizationEndpoint`, `tokenEndpoint`,
-  # `userinfoEndpoint` and optionally `jwksEndpoint`. Each one takes
-  # `clientId`, `existingSecret: {name, key}` (the client secret),
-  # and optionally `scope`, `usePkce`, `enabled` (true).
-  # `autoOnboarding` (false): create the Rauthy account on first sign-in.
-  # Rauthy checks no e-mail domain here: restrict who may sign in at the
-  # provider (Microsoft: your tenant id; Google: an "Internal" app).
-  # `autoLink` (false): attach the sign-in to an existing account with the
-  # same e-mail. Keep it off with a multi-tenant provider: another tenant can
-  # claim any e-mail. Callback URL to register at the provider:
-  # https://<publicHost>/auth/v1/providers/callback
+  # -- Sign-in providers (Microsoft, Google, GitHub, any OIDC): one button
+  # each on the login page. Keys, example and how to restrict sign-in to your
+  # company: see "Sign-in providers (SSO)" above.
   providers: []
-  # - name: Microsoft
-  #   preset: microsoft
-  #   tenant: 00000000-0000-0000-0000-000000000000
-  #   clientId: "..."
-  #   existingSecret: { name: pnex-sso, key: microsoft }
-  #   autoOnboarding: true
 
 # ── OpenObserve (telemetry, logs, events) ───────────────────────────────
 openobserve:

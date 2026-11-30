@@ -1,6 +1,6 @@
 # pnex
 
-![Version: 0.5.0](https://img.shields.io/badge/Version-0.5.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
+![Version: 0.5.1](https://img.shields.io/badge/Version-0.5.1-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
 
 PNeX on Kubernetes — API, job worker, Rauthy (OIDC), OpenObserve, Valkey, RustFS and a CloudNativePG database.
 
@@ -11,6 +11,71 @@ helm repo add pnex https://pnex.github.io/pnex-deploy
 helm repo update
 helm install pnex pnex/pnex -f my-values.yaml
 ```
+
+## Sign-in providers (SSO)
+
+`rauthy.providers` adds "Sign in with …" buttons to the login page. A
+post-install/upgrade job creates or updates each provider in Rauthy by its
+`name`. A provider removed from the list stays in Rauthy: set
+`enabled: false` to switch it off.
+
+```yaml
+rauthy:
+  registration: false            # no self-registration with a password
+  providers:
+    - name: Microsoft
+      preset: microsoft
+      tenant: <tenant-id>        # or common, organizations, consumers
+      clientId: <application-id>
+      existingSecret: { name: pnex-sso, key: microsoft }
+      autoOnboarding: true       # create the account on first sign-in
+    - name: Google
+      preset: google
+      clientId: <client-id>
+      existingSecret: { name: pnex-sso, key: google }
+    - name: GitHub
+      preset: github
+      clientId: <client-id>
+      existingSecret: { name: pnex-sso, key: github }
+    - name: Company SSO           # any OIDC provider
+      issuer: https://sso.example.com/realms/main
+      authorizationEndpoint: https://sso.example.com/realms/main/protocol/openid-connect/auth
+      tokenEndpoint: https://sso.example.com/realms/main/protocol/openid-connect/token
+      userinfoEndpoint: https://sso.example.com/realms/main/protocol/openid-connect/userinfo
+      jwksEndpoint: https://sso.example.com/realms/main/protocol/openid-connect/certs
+      clientId: <client-id>
+      existingSecret: { name: pnex-sso, key: company }
+```
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `name` | required | Button label and identity of the provider in Rauthy. Letters, digits, `-` and spaces. |
+| `preset` | empty | `microsoft`, `google`, `github`, or empty for any OIDC provider (then the four endpoints are required, `jwksEndpoint` is optional). |
+| `tenant` | `common` | Microsoft only. |
+| `clientId` | required | Client id given by the provider. |
+| `existingSecret` | none | `{name, key}` of the Secret that holds the client secret. Without it, `usePkce` must stay true. |
+| `scope` | preset value | `openid profile email` (GitHub: `user:email`). |
+| `usePkce` | true (GitHub: false) | |
+| `enabled` | true | |
+| `autoOnboarding` | false | Create the Rauthy account on the first sign-in. When false, only existing accounts can sign in. |
+| `autoLink` | false | Attach the sign-in to an existing account with the same e-mail. Keep it false with a multi-tenant provider: another tenant can set any e-mail on its accounts. |
+
+Register this callback URL at each provider:
+`https://<publicHost>/auth/v1/providers/callback`.
+
+**Restrict sign-in to your company.** Rauthy checks no e-mail domain on a
+provider sign-in. Restrict access at the provider:
+
+- Microsoft: set `tenant` to your tenant id, and turn on "Assignment
+  required" on the Enterprise application (otherwise guest accounts of the
+  tenant can sign in too).
+- Google: create the OAuth app with the user type "Internal".
+- GitHub: no restriction is possible.
+
+**Installs created before chart 0.5.0.** Rauthy reads its bootstrap API key
+on the first start only. Before you add providers, open the Rauthy admin UI
+(API Keys) and give the key `pnex-install` the group `AuthProviders` (read,
+create, update). Otherwise the job stops with this instruction.
 
 **Homepage:** <https://pnex.io>
 
@@ -108,7 +173,7 @@ Kubernetes: `>=1.27.0-0`
 | rauthy.peerIpHeader | string | `""` | Header carrying the real client IP when a CDN sits in front of the ingress (e.g. "CF-Connecting-IP" behind Cloudflare). Without it, sessions are bound to the CDN edge IP, which changes between requests and breaks login. Only set it if the origin is reachable exclusively through the CDN. |
 | rauthy.persistence.size | string | `"1Gi"` |  |
 | rauthy.persistence.storageClass | string | `""` |  |
-| rauthy.providers | list | `[]` | Upstream sign-in providers: one button each on the login page. A post-install/upgrade job creates or updates them by `name`; a provider removed from this list stays in Rauthy (set `enabled: false` instead). `preset`: `microsoft` (with `tenant`: common, organizations, consumers or a tenant id), `google`, `github`, or empty for any OIDC provider, which then needs `issuer`, `authorizationEndpoint`, `tokenEndpoint`, `userinfoEndpoint` and optionally `jwksEndpoint`. Each one takes `clientId`, `existingSecret: {name, key}` (the client secret), and optionally `scope`, `usePkce`, `enabled` (true). `autoOnboarding` (false): create the Rauthy account on first sign-in. Rauthy checks no e-mail domain here: restrict who may sign in at the provider (Microsoft: your tenant id; Google: an "Internal" app). `autoLink` (false): attach the sign-in to an existing account with the same e-mail. Keep it off with a multi-tenant provider: another tenant can claim any e-mail. Callback URL to register at the provider: https://<publicHost>/auth/v1/providers/callback |
+| rauthy.providers | list | `[]` | Sign-in providers (Microsoft, Google, GitHub, any OIDC): one button each on the login page. Keys, example and how to restrict sign-in to your company: see "Sign-in providers (SSO)" above. |
 | rauthy.registration | string | `""` | Self-registration needs working mail (activation link). Defaults to smtp.enabled when left empty. |
 | rauthy.resources.limits.memory | string | `"512Mi"` |  |
 | rauthy.resources.requests.cpu | string | `"50m"` |  |
