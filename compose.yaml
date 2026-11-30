@@ -139,7 +139,7 @@ services:
   # `volatile-lru` (keys with a TTL only): `allkeys-lru` could evict the
   # presence index and mark the whole fleet offline.
   valkey:
-    image: valkey/valkey:9-alpine
+    image: valkey/valkey:9.2.1-alpine
     restart: unless-stopped
     logging: *logging
     command: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "${VALKEY_MAXMEMORY:-128mb}", "--maxmemory-policy", "volatile-lru", "--loglevel", "warning"]
@@ -190,7 +190,7 @@ services:
   # Telemetry store (one OpenObserve org per PNeX org, provisioned by the
   # backend). Memory caps come from the install profile.
   openobserve:
-    image: openobserve/openobserve:v1.0.0
+    image: openobserve/openobserve:v1.2.0
     restart: unless-stopped
     logging: *logging
     mem_limit: ${O2_MEM_LIMIT:-4g}
@@ -214,7 +214,7 @@ services:
 
   # S3-compatible object store (profile `s3`): firmware artefacts + media.
   rustfs:
-    image: rustfs/rustfs:1.0.0-rc.2
+    image: rustfs/rustfs:1.0.0-rc.6
     profiles: ["s3"]
     restart: unless-stopped
     logging: *logging
@@ -235,7 +235,7 @@ services:
   # One-shot: creates the bucket (idempotent). AWS CLI rather than mc: no
   # MinIO product anywhere in the stack (license).
   rustfs-init:
-    image: amazon/aws-cli:2.27.49
+    image: amazon/aws-cli:2.42.7
     profiles: ["s3"]
     restart: "no"
     logging: *logging

@@ -202,9 +202,9 @@ certificates) and Docker volumes for the data. `pnexctl` goes to
 | pnex-builder | `shanisma/pnex-builder-rs` | Job worker: firmware builds (PlatformIO) and 360° stitching. |
 | rauthy | `ghcr.io/sebadob/rauthy:0.36.2` | OpenID Connect identity provider (`/auth/v1/`). |
 | postgres | `postgres:18-alpine` | The only database: data, job queue, firmware artefacts (`--storage fs`). |
-| openobserve | `openobserve/openobserve:v1.0.0` | Telemetry storage. |
-| valkey | `valkey/valkey:9-alpine` | Device presence leases (anti-clone), device command bus, live last-value cache. No persistence (no disk writes). |
-| rustfs (+ rustfs-init) | `rustfs/rustfs:1.0.0-rc.2`, `amazon/aws-cli` | `--storage s3` only. |
+| openobserve | `openobserve/openobserve:v1.2.0` | Telemetry storage. |
+| valkey | `valkey/valkey:9.2.1-alpine` | Device presence leases (anti-clone), device command bus, live last-value cache. No persistence (no disk writes). |
+| rustfs (+ rustfs-init) | `rustfs/rustfs:1.0.0-rc.6`, `amazon/aws-cli` | `--storage s3` only. |
 | certbot | `certbot/certbot:v4.2.0` | `--tls cloud` only. |
 
 All containers restart automatically (`unless-stopped`). See

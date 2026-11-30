@@ -1,6 +1,6 @@
 # pnex
 
-![Version: 0.3.2](https://img.shields.io/badge/Version-0.3.2-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: latest](https://img.shields.io/badge/AppVersion-latest-informational?style=flat-square)
+![Version: 0.3.3](https://img.shields.io/badge/Version-0.3.3-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: latest](https://img.shields.io/badge/AppVersion-latest-informational?style=flat-square)
 
 PNeX on Kubernetes — API, job worker, Rauthy (OIDC), OpenObserve, Valkey, RustFS and a CloudNativePG database.
 
@@ -48,10 +48,10 @@ Kubernetes: `>=1.27.0-0`
 | browsers.obscura.image | string | `"h4ckf0r0day/obscura:0.2.4"` | Apache-2.0, Rust + V8, CDP on 9222, distroless nonroot (uid 65532). Independent engine: rendering may differ from Chrome on rare CSS. |
 | customFirmware | object | `{"enabled":false,"sandbox":"bwrap"}` | Off by default. The builder image ships no bubblewrap: `sandbox: none` runs user code in the worker container, which holds the database credentials. Enable only when every user of the platform is trusted. |
 | deviceCa | object | `{"pem":"-----BEGIN CERTIFICATE-----\nMIIFazCCA1OgAwIBAgIRAIIQz7DSQONZRGPgu2OCiwAwDQYJKoZIhvcNAQELBQAw\nTzELMAkGA1UEBhMCVVMxKTAnBgNVBAoTIEludGVybmV0IFNlY3VyaXR5IFJlc2Vh\ncmNoIEdyb3VwMRUwEwYDVQQDEwxJU1JHIFJvb3QgWDEwHhcNMTUwNjA0MTEwNDM4\nWhcNMzUwNjA0MTEwNDM4WjBPMQswCQYDVQQGEwJVUzEpMCcGA1UEChMgSW50ZXJu\nZXQgU2VjdXJpdHkgUmVzZWFyY2ggR3JvdXAxFTATBgNVBAMTDElTUkcgUm9vdCBY\nMTCCAiIwDQYJKoZIhvcNAQEBBQADggIPADCCAgoCggIBAK3oJHP0FDfzm54rVygc\nh77ct984kIxuPOZXoHj3dcKi/vVqbvYATyjb3miGbESTtrFj/RQSa78f0uoxmyF+\n0TM8ukj13Xnfs7j/EvEhmkvBioZxaUpmZmyPfjxwv60pIgbz5MDmgK7iS4+3mX6U\nA5/TR5d8mUgjU+g4rk8Kb4Mu0UlXjIB0ttov0DiNewNwIRt18jA8+o+u3dpjq+sW\nT8KOEUt+zwvo/7V3LvSye0rgTBIlDHCNAymg4VMk7BPZ7hm/ELNKjD+Jo2FR3qyH\nB5T0Y3HsLuJvW5iB4YlcNHlsdu87kGJ55tukmi8mxdAQ4Q7e2RCOFvu396j3x+UC\nB5iPNgiV5+I3lg02dZ77DnKxHZu8A/lJBdiB3QW0KtZB6awBdpUKD9jf1b0SHzUv\nKBds0pjBqAlkd25HN7rOrFleaJ1/ctaJxQZBKT5ZPt0m9STJEadao0xAH0ahmbWn\nOlFuhjuefXKnEgV4We0+UXgVCwOPjdAvBbI+e0ocS3MFEvzG6uBQE3xDk3SzynTn\njh8BCNAw1FtxNrQHusEwMFxIt4I7mKZ9YIqioymCzLq9gwQbooMDQaHWBfEbwrbw\nqHyGO0aoSCqI3Haadr8faqU9GY/rOPNk3sgrDQoo//fb4hVC1CLQJ13hef4Y53CI\nrU7m2Ys6xt0nUW7/vGT1M0NPAgMBAAGjQjBAMA4GA1UdDwEB/wQEAwIBBjAPBgNV\nHRMBAf8EBTADAQH/MB0GA1UdDgQWBBR5tFnme7bl5AFzgAiIyBpY9umbbjANBgkq\nhkiG9w0BAQsFAAOCAgEAVR9YqbyyqFDQDLHYGmkgJykIrGF1XIpu+ILlaS/V9lZL\nubhzEFnTIZd+50xx+7LSYK05qAvqFyFWhfFQDlnrzuBZ6brJFe+GnY+EgPbk6ZGQ\n3BebYhtF8GaV0nxvwuo77x/Py9auJ/GpsMiu/X1+mvoiBOv/2X/qkSsisRcOj/KK\nNFtY2PwByVS5uCbMiogziUwthDyC3+6WVwW6LLv3xLfHTjuCvjHIInNzktHCgKQ5\nORAzI4JMPJ+GslWYHb4phowim57iaztXOoJwTdwJx4nLCgdNbOhdjsnvzqvHu7Ur\nTkXWStAmzOVyyghqpZXjFaH3pO3JLF+l+/+sKAIuvtd7u+Nxe5AW0wdeRlN8NwdC\njNPElpzVmbUq4JUagEiuTDkHzsxHpFKVK7q4+63SM1N95R1NbdWhscdCb+ZAJzVc\noyi3B43njTOQ5yOf+1CceWxG1bQVs5ZufpsMljq4Ui0/1lvh+wjChP4kqKOJ2qxq\n4RgqsahDYVvTH9w7jXbyLeiNdd8XM2w9U/t7y0Ff/9yi0GE44Za4rF2LN9d11TPA\nmRGunUHBcnWEvgJBQl9nJEiU0Zsnvgc/ubhPgXRR4Xq37Z0j4r7g1SgEEzwxA57d\nemyPxgcYxn/eR44/KJ4EBs+lVDR3veyJm+kXQ99b21/+jh5Xos1AnX5iItreGCc=\n-----END CERTIFICATE-----\n"}` | PEM of the root CA that signs the device endpoint's certificate when it is a public one (deviceEdge.tls.existingSecret): every firmware pins it. Unused with the generated device edge certificate (its own CA is pinned). Default: ISRG Root X1 (Let's Encrypt, e.g. cert-manager). Behind Cloudflare, pin the root of its edge certificate instead (GTS Root R4 today):   --set-file deviceCa.pem=gts-root-r4.pem Size limit: 2047 bytes of PEM on ESP8266 (one root), 4095 on ESP32 (two roots); a bigger CA fails the build (build_ca_too_large). Empty = every wss build is refused (build_no_ca). Changing it needs a rebuild + flash or OTA of the devices. |
-| deviceEdge | object | `{"enabled":true,"host":"","image":"cgr.dev/chainguard/nginx:latest@sha256:c1642395cc75f39c931d66d939f7e78cbdf671d6cfd821616632b0639c3c6d63","renderImage":"cgr.dev/chainguard/busybox:latest@sha256:9ea14a743061993ca9fbf5f5ad7215ede3646d142754398f456250e51c23175a","replicas":1,"resources":{"limits":{"memory":"128Mi"},"requests":{"cpu":"20m","memory":"32Mi"}},"service":{"annotations":{},"loadBalancerIP":"","port":443,"type":"LoadBalancer"},"tls":{"existingSecret":""}}` | Devices (firmware, edge agents) connect to their own TLS endpoint, which asks for the device client certificate (mTLS) and forwards it to the API. It cannot go through the Ingress: the controller would terminate TLS without the client certificate. A dedicated nginx behind a LoadBalancer Service serves `host` (DNS to point at the Service's external IP). Disabled = devices cannot connect (the API refuses device links that did not come through the edge). |
+| deviceEdge | object | `{"enabled":true,"host":"","image":"cgr.dev/chainguard/nginx:latest@sha256:d239032a6d1b60f24b60dc3366fcd4130e27b1a8f6c0c112c234b88db09755b9","renderImage":"cgr.dev/chainguard/busybox:latest@sha256:d913e1aa85f68b3cefe65e44e4f3319ef078aed887f4301f49bf3c3ee999ecad","replicas":1,"resources":{"limits":{"memory":"128Mi"},"requests":{"cpu":"20m","memory":"32Mi"}},"service":{"annotations":{},"loadBalancerIP":"","port":443,"type":"LoadBalancer"},"tls":{"existingSecret":""}}` | Devices (firmware, edge agents) connect to their own TLS endpoint, which asks for the device client certificate (mTLS) and forwards it to the API. It cannot go through the Ingress: the controller would terminate TLS without the client certificate. A dedicated nginx behind a LoadBalancer Service serves `host` (DNS to point at the Service's external IP). Disabled = devices cannot connect (the API refuses device links that did not come through the edge). |
 | deviceEdge.host | string | `""` | Host compiled into firmware builds. Default: devices.<publicHost>. |
-| deviceEdge.image | string | `"cgr.dev/chainguard/nginx:latest@sha256:c1642395cc75f39c931d66d939f7e78cbdf671d6cfd821616632b0639c3c6d63"` | Chainguard free tier only publishes `latest`: pinned by digest (nginx 1.31.9). |
-| deviceEdge.renderImage | string | `"cgr.dev/chainguard/busybox:latest@sha256:9ea14a743061993ca9fbf5f5ad7215ede3646d142754398f456250e51c23175a"` | Writes the edge secret into the nginx configuration (the nginx image has no shell). |
+| deviceEdge.image | string | `"cgr.dev/chainguard/nginx:latest@sha256:d239032a6d1b60f24b60dc3366fcd4130e27b1a8f6c0c112c234b88db09755b9"` | Chainguard free tier only publishes `latest`: pinned by digest (nginx 1.31.9). |
+| deviceEdge.renderImage | string | `"cgr.dev/chainguard/busybox:latest@sha256:d913e1aa85f68b3cefe65e44e4f3319ef078aed887f4301f49bf3c3ee999ecad"` | Writes the edge secret into the nginx configuration (the nginx image has no shell). |
 | deviceEdge.service.loadBalancerIP | string | `""` | Pin the external IP when the provider allows it (MetalLB, cloud LB). |
 | deviceEdge.service.port | int | `443` | On a single-node cluster whose LoadBalancer is the node itself (k3s ServiceLB), 443 is already taken by the ingress controller: use 4443. A port other than 443 is appended to the host compiled into firmware. |
 | deviceEdge.tls | object | `{"existingSecret":""}` | Server certificate of the device endpoint. Empty = a private CA and a certificate for `host` are generated once and kept across upgrades (Secret `<release>-device-edge-tls`, keys tls.crt/tls.key/ca.crt): firmware then pins that CA instead of deviceCa.pem. Set it to a kubernetes.io/tls Secret you manage (cert-manager...) to use a public certificate; deviceCa.pem must then hold its root. |
@@ -70,7 +70,7 @@ Kubernetes: `>=1.27.0-0`
 | networkPolicy | object | `{"enabled":true}` | Valkey, OpenObserve and RustFS only accept PNeX pods (needs a CNI that enforces policies: Calico, Cilium...). |
 | ollama | object | `{"enabled":false,"image":"ollama/ollama:0.40.13","keepAlive":"-1","models":["lfm3"],"persistence":{"size":"10Gi","storageClass":""},"resources":{"limits":{"memory":"4Gi"},"requests":{"cpu":"1","memory":"2Gi"}}}` | Service `<release>-ollama:11434`, internal only: declare it in PNeX (AI providers) as kind ollama, address http://<release>-ollama:11434, no key. The models are pulled at start (needs internet egress) onto the volume. Its host is added to PNEX_EGRESS_ALLOW_HOSTS of the API and flow workers; `api.egressDenyCidrs` must not cover the service CIDR. |
 | openobserve.diskCacheMaxSize | int | `2048` |  |
-| openobserve.image | string | `"openobserve/openobserve:v1.0.0"` |  |
+| openobserve.image | string | `"openobserve/openobserve:v1.2.0"` |  |
 | openobserve.maxFileSizeInMemory | int | `128` |  |
 | openobserve.memTableMaxSize | int | `256` |  |
 | openobserve.memoryCacheDatafusionMaxSize | int | `512` |  |
@@ -99,7 +99,7 @@ Kubernetes: `>=1.27.0-0`
 | postgres.size | string | `"5Gi"` |  |
 | postgres.storageClass | string | `""` |  |
 | publicHost | string | `"pnex.example.com"` | Public host name (no scheme). Browsers, apps and devices all use https://<publicHost>/ — TLS is terminated in front of the cluster (Cloudflare, a load balancer...) or by the ingress (`ingress.tls`). |
-| rauthy.branding | object | `{"enabled":true,"image":"curlimages/curl:8.16.0"}` | Post-install/upgrade job: PNeX theme + logos on the login pages. |
+| rauthy.branding | object | `{"enabled":true,"image":"curlimages/curl:8.23.0"}` | Post-install/upgrade job: PNeX theme + logos on the login pages. |
 | rauthy.image | string | `"ghcr.io/sebadob/rauthy:0.36.2"` |  |
 | rauthy.peerIpHeader | string | `""` | Header carrying the real client IP when a CDN sits in front of the ingress (e.g. "CF-Connecting-IP" behind Cloudflare). Without it, sessions are bound to the CDN edge IP, which changes between requests and breaks login. Only set it if the origin is reachable exclusively through the CDN. |
 | rauthy.persistence.size | string | `"1Gi"` |  |
@@ -110,8 +110,8 @@ Kubernetes: `>=1.27.0-0`
 | rauthy.resources.requests.memory | string | `"128Mi"` |  |
 | rauthy.trustedProxies | string | `"10.0.0.0/8\n172.16.0.0/12\n192.168.0.0/16"` | Ranges Rauthy trusts X-Forwarded-For from (newline separated): the pod CIDR of the ingress controller and of the chart's own jobs. Default: the private ranges, which cover every CNI (k3s 10.42/16, microk8s 10.1/16, kind 10.244/16...). Narrow it to the pod CIDR on a shared cluster. Untrusted peers get "Invalid IP Address" (login broken). |
 | rustfs.bucket | string | `"pnex"` |  |
-| rustfs.image | string | `"rustfs/rustfs:1.0.0-rc.2"` |  |
-| rustfs.initImage | string | `"amazon/aws-cli:2.27.49"` | One-shot bucket creation (AWS CLI — no MinIO product in the stack). |
+| rustfs.image | string | `"rustfs/rustfs:1.0.0-rc.6"` |  |
+| rustfs.initImage | string | `"amazon/aws-cli:2.42.7"` | One-shot bucket creation (AWS CLI — no MinIO product in the stack). |
 | rustfs.persistence.size | string | `"10Gi"` |  |
 | rustfs.persistence.storageClass | string | `""` |  |
 | rustfs.region | string | `"us-east-1"` |  |
@@ -137,7 +137,7 @@ Kubernetes: `>=1.27.0-0`
 | smtp.port | int | `465` | 465 = implicit TLS, 587 = STARTTLS. Rauthy never sends in clear text. |
 | smtp.subjectPrefix | string | `"PNeX"` | Prefix of every mail subject. |
 | smtp.username | string | `""` |  |
-| valkey.image | string | `"valkey/valkey:9-alpine"` |  |
+| valkey.image | string | `"valkey/valkey:9.2.1-alpine"` |  |
 | valkey.maxmemory | string | `"128mb"` |  |
 | valkey.resources.limits.memory | string | `"256Mi"` |  |
 | valkey.resources.requests.cpu | string | `"20m"` |  |
