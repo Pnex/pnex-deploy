@@ -41,6 +41,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4
+      - name: chart READMEs are up to date (helm-docs)
+        run: |
+          docker run --rm -v "$PWD:/helm-docs" jnorwood/helm-docs:v1.14.2 \
+            --chart-search-root helm --skip-version-footer
+          git diff --exit-code -- 'helm/*/README.md' \
+            || { echo "::error::Run 'helm-docs --chart-search-root helm --skip-version-footer' and commit the READMEs"; exit 1; }
       - name: helm lint + template (single and multi replica)
         run: |
           helm lint helm/pnex --set admin.email=admin@example.com

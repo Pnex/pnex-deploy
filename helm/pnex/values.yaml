@@ -5,41 +5,41 @@
 # upgrades and uninstalls), or provided by you through `existingSecret`
 # (e.g. rendered by sops / sealed-secrets / external-secrets).
 
-# Public host name (no scheme). Browsers, apps and devices all use
+# -- Public host name (no scheme). Browsers, apps and devices all use
 # https://<publicHost>/ — TLS is terminated in front of the cluster
 # (Cloudflare, a load balancer...) or by the ingress (`ingress.tls`).
 publicHost: pnex.example.com
 
-# Admin account: Rauthy bootstrap administrator + PNeX platform admin.
+# -- Admin account: Rauthy bootstrap administrator + PNeX platform admin.
 # Rauthy reads it on its very first start only (empty database).
 admin:
   email: ""
-  # Extra PNeX platform admins (comma separated), on top of admin.email.
+  # -- Extra PNeX platform admins (comma separated), on top of admin.email.
   extraPlatformAdmins: ""
 
-# Log verbosity of every PNeX / Rauthy / RustFS container.
+# -- Log verbosity of every PNeX / Rauthy / RustFS container.
 logLevel: error
 
 # ── Secrets ─────────────────────────────────────────────────────────────
-# Keep real values in an encrypted values file (sops), never in plain text
+# -- Keep real values in an encrypted values file (sops), never in plain text
 # in git. Any value left empty is generated once in-cluster and then kept
 # (the Secret is annotated `helm.sh/resource-policy: keep`): upgrades never
 # rotate it. Rauthy's encryption key and raft secret must stay stable for
 # the lifetime of its database.
 secrets:
-  # Use a Secret you manage yourself instead (same keys as the generated
+  # -- Use a Secret you manage yourself instead (same keys as the generated
   # `<release>-secrets`, see templates/secrets.yaml); all values below are
   # then ignored.
   existingSecret: ""
-  # Rauthy bootstrap admin password: first start only, change it later from
+  # -- Rauthy bootstrap admin password: first start only, change it later from
   # the Rauthy account page.
   adminPassword: ""
   o2RootPassword: ""
   notifyInternalToken: ""
   flowRuntimeToken: ""
-  # Shared by every API pod (internal flow-cluster routes, fail-closed).
+  # -- Shared by every API pod (internal flow-cluster routes, fail-closed).
   flowClusterToken: ""
-  # Org secrets vault keyring, `k1:<base64 of 32 bytes>`. The server
+  # -- Org secrets vault keyring, `k1:<base64 of 32 bytes>`. The server
   # refuses to start without it, and an org secret encrypted under a key
   # that is lost can never be read again: back it up (sops) with the
   # database backups. Rotation: `k2:<new>,k1:<old>`, upgrade, run the
@@ -50,41 +50,41 @@ secrets:
   rustfsSecretKey: ""
   rauthySecretRaft: ""
   rauthySecretApi: ""
-  # Encryption key: id = alphanumeric, key = base64 of 32 random bytes
+  # -- Encryption key: id = alphanumeric, key = base64 of 32 random bytes
   # (`openssl rand -base64 32`).
   rauthyEncKeyId: ""
   rauthyEncKey: ""
-  # Bootstrap API key secret (>= 64 alphanumeric chars), used by the
+  # -- Bootstrap API key secret (>= 64 alphanumeric chars), used by the
   # branding job: `Authorization: API-Key pnex-install$<secret>`.
   rauthyApiKeySecret: ""
-  # Shared secret the device edge adds to every request (`X-Pnex-Edge`):
+  # -- Shared secret the device edge adds to every request (`X-Pnex-Edge`):
   # the API trusts the edge's TLS and client-certificate headers only with
   # it (>= 16 chars). Generated when empty.
   edgeSecret: ""
-  # Bearer token of the headless browsers' CDP port (`browsers.*.tokenEnv`),
+  # -- Bearer token of the headless browsers' CDP port (`browsers.*.tokenEnv`),
   # to paste in the PNeX browser endpoint (>= 32 chars). Generated when empty.
   browserCdpToken: ""
-  # SearXNG `server.secret_key` (`searxng.enabled`). Generated when empty.
+  # -- SearXNG `server.secret_key` (`searxng.enabled`). Generated when empty.
   searxngSecretKey: ""
 
 # ── Outgoing mail (Rauthy: account activation, password reset) ─────────
 smtp:
   enabled: false
   host: ""
-  # 465 = implicit TLS, 587 = STARTTLS. Rauthy never sends in clear text.
+  # -- 465 = implicit TLS, 587 = STARTTLS. Rauthy never sends in clear text.
   port: 465
   username: ""
   from: ""
-  # Stored in the chart Secret (key smtp-password). Ignored when
+  # -- Stored in the chart Secret (key smtp-password). Ignored when
   # secrets.existingSecret is set: put `smtp-password` in that Secret.
   password: ""
-  # Prefix of every mail subject.
+  # -- Prefix of every mail subject.
   subjectPrefix: PNeX
 
 # ── Images ──────────────────────────────────────────────────────────────
 image:
   registry: docker.io/shanisma
-  # Defaults to .Chart.AppVersion (`latest` = last green main). Pin
+  # -- Defaults to .Chart.AppVersion (`latest` = last green main). Pin
   # `main-<sha>` for reproducible deployments.
   tag: ""
   pullPolicy: Always
@@ -93,36 +93,36 @@ imagePullSecrets: []
 # ── pnex-server (HTTP API, websockets, web UI, flow runtime) ────────────
 api:
   replicas: 1
-  # Firmware always targets publicHost and users cannot register another
+  # -- Firmware always targets publicHost and users cannot register another
   # PNeX server (PNEX_PROD_HOST): a Kubernetes install is one public server.
   lockServerHost: true
-  # Deployment mode: `self_hosted` (no subscription tiers) or `saas`.
+  # -- Deployment mode: `self_hosted` (no subscription tiers) or `saas`.
   deploymentMode: self_hosted
-  # Subscription tier (by name) given to new organizations; empty = the
+  # -- Subscription tier (by name) given to new organizations; empty = the
   # server default ("Free"). Only enforced in `saas` mode; a platform admin
   # changes an org's tier later in /admin/status.
   defaultOrgTier: ""
   defaultRetentionDays: 30
   dbMaxConnections: 10
-  # Several replicas share the flows (each org runs on exactly one pod) and
+  # -- Several replicas share the flows (each org runs on exactly one pod) and
   # the HTTP/websocket traffic; size Postgres so that
   # replicas x (dbMaxConnections + 2) stays below postgres max_connections.
   resources:
     requests: { cpu: 100m, memory: 256Mi }
-    # A 400k-row import OOM-killed a 1Gi pod; the peak is ~340 MiB since
+    # -- A 400k-row import OOM-killed a 1Gi pod; the peak is ~340 MiB since
     # the import fixes, 3Gi keeps the headroom.
     limits: { memory: 3Gi }
-  # Lets an object import in progress finish (longest measured 203 s, the
+  # -- Lets an object import in progress finish (longest measured 203 s, the
   # app cuts it at 270 s); a pod with no run stops at once.
   terminationGracePeriodSeconds: 300
   rateLimit:
     enabled: true
-    # CIDRs whose X-Forwarded-For is trusted to find the client IP. Empty =
+    # -- CIDRs whose X-Forwarded-For is trusted to find the client IP. Empty =
     # the server default (private ranges: covers the ingress controller).
     # Behind a CDN, append its ranges so the limit applies per real client,
     # not per CDN edge (Cloudflare: https://www.cloudflare.com/ips/).
     trustedProxies: ""
-  # Requests chosen by users (flow HTTP node, notification webhooks, LLM
+  # -- Requests chosen by users (flow HTTP node, notification webhooks, LLM
   # providers) must not reach the cluster network: Postgres, Valkey,
   # OpenObserve, RustFS and Rauthy pods and services (SEC-23). Names
   # (`*.svc`, `*.cluster.local`, single labels) are always refused; set the
@@ -131,11 +131,11 @@ api:
   # "10.1.0.0/16,10.152.183.0/24", k3s "10.42.0.0/16,10.43.0.0/16", kind
   # "10.244.0.0/16,10.96.0.0/12". Keep the LAN range of your devices out.
   egressDenyCidrs: ""
-  # In-cluster hosts users may still reach despite the name rule above, e.g.
+  # -- In-cluster hosts users may still reach despite the name rule above, e.g.
   # a geo stack: ["photon.alpine-box.svc", "graphhopper.alpine-box.svc"].
   # Only lifts the name rule: an address inside egressDenyCidrs stays refused.
   egressAllowHosts: []
-  # Hosted agents (runner chart pnex-runner): the server hands these images to
+  # -- Hosted agents (runner chart pnex-runner): the server hands these images to
   # runners; without them builds and sandbox runs cannot start. Pin by digest:
   #   - name: PNEX_SANDBOX_INIT_IMAGE
   #     value: docker.io/shanisma/pnex-sandbox-init@sha256:...
@@ -145,14 +145,14 @@ api:
   extraEnv: []
 
 # ── Data pipelines worker (D573) ────────────────────────────────────────
-# Runs the SQL transforms of data pipelines. Off by default: without it, a
+# -- Runs the SQL transforms of data pipelines. Off by default: without it, a
 # pipeline stays queued and its build ends in `build-timeout`.
 pipelineWorker:
   enabled: false
   replicas: 1
-  # Query engine pool: keep it at 75 % of the memory limit.
+  # -- Query engine pool: keep it at 75 % of the memory limit.
   memoryMb: 3072
-  # Disk for sorts and joins over the pool (node ephemeral storage).
+  # -- Disk for sorts and joins over the pool (node ephemeral storage).
   spillGb: 50
   resources:
     requests: { cpu: 500m, memory: 4Gi }
@@ -160,14 +160,14 @@ pipelineWorker:
   extraEnv: []
 
 # ── Dedicated flow workers (D106) ───────────────────────────────────────
-# 0 = the API pods also run the flows (fine for one node). > 0 = the API
+# -- 0 = the API pods also run the flows (fine for one node). > 0 = the API
 # pods only serve HTTP/websockets and these pods (same image, no Service,
 # no ingress, api.extraEnv applies) run every flow: a flow spike or a
 # runaway user flow never starves the API. Device commands then always go
 # through the Valkey bus (D107).
 flowWorker:
   replicas: 0
-  # Holds the imports singleton (scheduled runs start here): lets a run in
+  # -- Holds the imports singleton (scheduled runs start here): lets a run in
   # progress finish (longest 203 s, the app cuts at 270 s); idle pods stop
   # at once.
   terminationGracePeriodSeconds: 300
@@ -176,7 +176,7 @@ flowWorker:
     limits: { memory: 1Gi }
 
 # ── Custom firmware IDE (user C++ compiled by the worker) ───────────────
-# Off by default. The builder image ships no bubblewrap: `sandbox: none`
+# -- Off by default. The builder image ships no bubblewrap: `sandbox: none`
 # runs user code in the worker container, which holds the database
 # credentials. Enable only when every user of the platform is trusted.
 customFirmware:
@@ -184,7 +184,7 @@ customFirmware:
   sandbox: bwrap
 
 # ── Device CA (firmware wss pin, D70) ───────────────────────────────────
-# PEM of the root CA that signs the device endpoint's certificate when it
+# -- PEM of the root CA that signs the device endpoint's certificate when it
 # is a public one (deviceEdge.tls.existingSecret): every firmware pins it.
 # Unused with the generated device edge certificate (its own CA is pinned). Default:
 # ISRG Root X1 (Let's Encrypt, e.g. cert-manager). Behind Cloudflare, pin
@@ -239,7 +239,7 @@ worker:
   extraEnv: []
 
 # ── Headless browsers (site recipes, D323–D326) ─────────────────────────
-# CDP endpoints the API and workers drive with chromiumoxide. Each enabled
+# -- CDP endpoints the API and workers drive with chromiumoxide. Each enabled
 # engine is a Deployment + Service `<release>-browser-<name>:9222`, to
 # declare in PNeX (browser endpoints settings) as
 # ws://<service>.<namespace>.svc:9222. The CDP port has no auth: only PNeX
@@ -248,10 +248,10 @@ worker:
 browsers:
   obscura:
     enabled: true
-    # Apache-2.0, Rust + V8, CDP on 9222, distroless nonroot (uid 65532).
+    # -- Apache-2.0, Rust + V8, CDP on 9222, distroless nonroot (uid 65532).
     # Independent engine: rendering may differ from Chrome on rare CSS.
     image: h4ckf0r0day/obscura:0.2.4
-    # Listening off loopback requires a token (`Authorization: Bearer`).
+    # -- Listening off loopback requires a token (`Authorization: Bearer`).
     # It blocks private and link-local targets on its own (SSRF), on top of
     # the NetworkPolicy. Robots.txt is enforced by PNeX, not here.
     args: ["serve", "--port", "9222", "--host", "0.0.0.0", "--max-connections", "16"]
@@ -262,7 +262,7 @@ browsers:
       requests: { cpu: 100m, memory: 256Mi }
       limits: { memory: 2Gi }
   chrome:
-    # Reference rendering (proof screenshots). Untested: no CDP token (the
+    # -- Reference rendering (proof screenshots). Untested: no CDP token (the
     # NetworkPolicy is the only guard), and Chrome refuses CDP requests whose
     # Host header is a DNS name: check both before enabling.
     enabled: false
@@ -276,7 +276,7 @@ browsers:
       limits: { memory: 2Gi }
 
 # ── SearXNG (optional web search provider of the orgs) ─────────────────
-# Service `<release>-searxng:8080`, internal only: declare it in PNeX (web
+# -- Service `<release>-searxng:8080`, internal only: declare it in PNeX (web
 # search settings) as kind searxng, address http://<release>-searxng:8080,
 # no key. Its host is added to PNEX_EGRESS_ALLOW_HOSTS of the API and flow
 # workers; `api.egressDenyCidrs` must not cover the service CIDR.
@@ -287,12 +287,12 @@ searxng:
   resources:
     requests: { cpu: 50m, memory: 256Mi }
     limits: { memory: 512Mi }
-  # Merged over the chart's settings.yml (use_default_settings, JSON
+  # -- Merged over the chart's settings.yml (use_default_settings, JSON
   # format on, limiter off), e.g. { search: { safe_search: 1 } }.
   settings: {}
 
 # ── Ollama (optional local LLM on CPU for the orgs) ────────────────────
-# Service `<release>-ollama:11434`, internal only: declare it in PNeX (AI
+# -- Service `<release>-ollama:11434`, internal only: declare it in PNeX (AI
 # providers) as kind ollama, address http://<release>-ollama:11434, no key.
 # The models are pulled at start (needs internet egress) onto the volume.
 # Its host is added to PNEX_EGRESS_ALLOW_HOSTS of the API and flow workers;
@@ -312,11 +312,11 @@ ollama:
 # ── PostgreSQL (CloudNativePG operator must be installed) ───────────────
 postgres:
   instances: 1
-  # CNPG PostGIS image, pinned by its build date: PostGIS (geo layers),
+  # -- CNPG PostGIS image, pinned by its build date: PostGIS (geo layers),
   # pgvector and pg_trgm. Same major as before; Debian trixie, the pnex
   # database collates in C so the libc change rebuilds no index.
   imageName: ghcr.io/cloudnative-pg/postgis:18.7-3.7.0-202611131026-system-trixie
-  # Created by the operator's superuser (the app user `pnex` is not one),
+  # -- Created by the operator's superuser (the app user `pnex` is not one),
   # before the server's migrations look for them.
   extensions: [postgis, vector, pg_trgm]
   size: 5Gi
@@ -326,13 +326,13 @@ postgres:
     effective_cache_size: 1GB
     work_mem: 4MB
     maintenance_work_mem: 64MB
-    # Sum over every pod (api, worker, flowWorker, deviceEdge) of
+    # -- Sum over every pod (api, worker, flowWorker, deviceEdge) of
     # dbMaxConnections + 2 must stay below this: 12 pods x 12 = 144 hit 100.
     max_connections: "200"
     checkpoint_timeout: 15min
     wal_compression: "on"
   resources:
-    # 1Gi was OOMKilled at ~80 backends once max_connections went to 200.
+    # -- 1Gi was OOMKilled at ~80 backends once max_connections went to 200.
     requests: { cpu: 100m, memory: 1Gi }
     limits: { memory: 4Gi }
 
@@ -347,18 +347,18 @@ valkey:
 # ── Rauthy (OpenID Connect provider, served on /auth/v1/) ───────────────
 rauthy:
   image: ghcr.io/sebadob/rauthy:0.36.2
-  # Ranges Rauthy trusts X-Forwarded-For from (newline separated): the pod
+  # -- Ranges Rauthy trusts X-Forwarded-For from (newline separated): the pod
   # CIDR of the ingress controller and of the chart's own jobs. Default: the
   # private ranges, which cover every CNI (k3s 10.42/16, microk8s 10.1/16,
   # kind 10.244/16...). Narrow it to the pod CIDR on a shared cluster.
   # Untrusted peers get "Invalid IP Address" (login broken).
   trustedProxies: "10.0.0.0/8\n172.16.0.0/12\n192.168.0.0/16"
-  # Header carrying the real client IP when a CDN sits in front of the
+  # -- Header carrying the real client IP when a CDN sits in front of the
   # ingress (e.g. "CF-Connecting-IP" behind Cloudflare). Without it, sessions
   # are bound to the CDN edge IP, which changes between requests and breaks
   # login. Only set it if the origin is reachable exclusively through the CDN.
   peerIpHeader: ""
-  # Self-registration needs working mail (activation link). Defaults to
+  # -- Self-registration needs working mail (activation link). Defaults to
   # smtp.enabled when left empty.
   registration: ""
   persistence:
@@ -367,7 +367,7 @@ rauthy:
   resources:
     requests: { cpu: 50m, memory: 128Mi }
     limits: { memory: 512Mi }
-  # Post-install/upgrade job: PNeX theme + logos on the login pages.
+  # -- Post-install/upgrade job: PNeX theme + logos on the login pages.
   branding:
     enabled: true
     image: curlimages/curl:8.16.0
@@ -379,7 +379,7 @@ openobserve:
   persistence:
     size: 10Gi
     storageClass: ""
-  # Cache sizes in MB.
+  # -- Cache sizes in MB.
   memoryCacheMaxSize: 512
   memoryCacheDatafusionMaxSize: 512
   memTableMaxSize: 256
@@ -397,20 +397,20 @@ rustfs:
   persistence:
     size: 10Gi
     storageClass: ""
-  # One-shot bucket creation (AWS CLI — no MinIO product in the stack).
+  # -- One-shot bucket creation (AWS CLI — no MinIO product in the stack).
   initImage: amazon/aws-cli:2.27.49
   resources:
     requests: { cpu: 50m, memory: 128Mi }
     limits: { memory: 1Gi }
 
 # ── NetworkPolicy ───────────────────────────────────────────────────────
-# Valkey, OpenObserve and RustFS only accept PNeX pods (needs a CNI that
+# -- Valkey, OpenObserve and RustFS only accept PNeX pods (needs a CNI that
 # enforces policies: Calico, Cilium...).
 networkPolicy:
   enabled: true
 
 # ── Device edge (D153/D158) ─────────────────────────────────────────────
-# Devices (firmware, edge agents) connect to their own TLS endpoint, which
+# -- Devices (firmware, edge agents) connect to their own TLS endpoint, which
 # asks for the device client certificate (mTLS) and forwards it to the API.
 # It cannot go through the Ingress: the controller would terminate TLS
 # without the client certificate. A dedicated nginx behind a LoadBalancer
@@ -419,23 +419,23 @@ networkPolicy:
 # not come through the edge).
 deviceEdge:
   enabled: true
-  # Host compiled into firmware builds. Default: devices.<publicHost>.
+  # -- Host compiled into firmware builds. Default: devices.<publicHost>.
   host: ""
   replicas: 1
-  # Chainguard free tier only publishes `latest`: pinned by digest (nginx 1.31.9).
+  # -- Chainguard free tier only publishes `latest`: pinned by digest (nginx 1.31.9).
   image: cgr.dev/chainguard/nginx:latest@sha256:c1642395cc75f39c931d66d939f7e78cbdf671d6cfd821616632b0639c3c6d63
-  # Writes the edge secret into the nginx configuration (the nginx image has no shell).
+  # -- Writes the edge secret into the nginx configuration (the nginx image has no shell).
   renderImage: cgr.dev/chainguard/busybox:latest@sha256:9ea14a743061993ca9fbf5f5ad7215ede3646d142754398f456250e51c23175a
   service:
     type: LoadBalancer
-    # On a single-node cluster whose LoadBalancer is the node itself (k3s
+    # -- On a single-node cluster whose LoadBalancer is the node itself (k3s
     # ServiceLB), 443 is already taken by the ingress controller: use 4443.
     # A port other than 443 is appended to the host compiled into firmware.
     port: 443
     annotations: {}
-    # Pin the external IP when the provider allows it (MetalLB, cloud LB).
+    # -- Pin the external IP when the provider allows it (MetalLB, cloud LB).
     loadBalancerIP: ""
-  # Server certificate of the device endpoint. Empty = a private CA and a
+  # -- Server certificate of the device endpoint. Empty = a private CA and a
   # certificate for `host` are generated once and kept across upgrades
   # (Secret `<release>-device-edge-tls`, keys tls.crt/tls.key/ca.crt):
   # firmware then pins that CA instead of deviceCa.pem. Set it to a
@@ -452,11 +452,11 @@ ingress:
   enabled: true
   className: nginx
   annotations: {}
-  # Access log of the browser websockets (/ws/*, on their own Ingress):
+  # -- Access log of the browser websockets (/ws/*, on their own Ingress):
   # off by default (ingress-nginx, Traefik ≥ 3.1). Devices never use the
   # Ingress (see deviceEdge).
   wsAccessLog: false
-  # TLS terminated by the ingress. Leave empty when TLS is terminated
+  # -- TLS terminated by the ingress. Leave empty when TLS is terminated
   # upstream (Cloudflare proxy, external load balancer).
   tls: []
   #  - secretName: pnex-tls
