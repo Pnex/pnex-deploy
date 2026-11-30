@@ -2,9 +2,9 @@ apiVersion: v2
 name: pnex-runner
 description: PNeX runner on Kubernetes — takes agent runs, image builds and scans from a PNeX server and runs each one in its own pod.
 type: application
-version: 0.1.1
-# Image tag of pnex-runner.
-appVersion: "latest"
+version: 0.2.0
+# Image tag of pnex-runner: the PNeX release this chart installs.
+appVersion: "0.3.0-beta.1"
 home: https://pnex.io
 icon: https://pnex.io/logo.png
 sources:

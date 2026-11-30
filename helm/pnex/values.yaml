@@ -90,8 +90,8 @@ smtp:
 # ── Images ──────────────────────────────────────────────────────────────
 image:
   registry: docker.io/shanisma
-  # -- Defaults to .Chart.AppVersion (`latest` = last green main). Pin
-  # `main-<sha>` for reproducible deployments.
+  # -- Defaults to .Chart.AppVersion (the PNeX release of this chart). `latest`
+  # follows the last green main, `main-<sha>` one of its commits.
   tag: ""
   pullPolicy: Always
 imagePullSecrets: []

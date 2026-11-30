@@ -1,6 +1,6 @@
 # pnex
 
-![Version: 0.3.5](https://img.shields.io/badge/Version-0.3.5-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: latest](https://img.shields.io/badge/AppVersion-latest-informational?style=flat-square)
+![Version: 0.4.0](https://img.shields.io/badge/Version-0.4.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
 
 PNeX on Kubernetes — API, job worker, Rauthy (OIDC), OpenObserve, Valkey, RustFS and a CloudNativePG database.
 
@@ -63,7 +63,7 @@ Kubernetes: `>=1.27.0-0`
 | gitlab.runner.jobNamespace | string | `""` | Default: the release namespace. |
 | image.pullPolicy | string | `"Always"` |  |
 | image.registry | string | `"docker.io/shanisma"` |  |
-| image.tag | string | `""` | Defaults to .Chart.AppVersion (`latest` = last green main). Pin `main-<sha>` for reproducible deployments. |
+| image.tag | string | `""` | Defaults to .Chart.AppVersion (the PNeX release of this chart). `latest` follows the last green main, `main-<sha>` one of its commits. |
 | imagePullSecrets | list | `[]` |  |
 | ingress.annotations | object | `{}` |  |
 | ingress.className | string | `"nginx"` |  |
