@@ -1,0 +1,154 @@
+{{- if .Values.rauthy.providers }}
+{{- /*
+Upstream sign-in providers (Microsoft, Google, GitHub, any OIDC) declared in
+rauthy.providers: one button each on Rauthy's login page. The job upserts
+them by name through the bootstrap API key; a provider left out of the
+values is not touched (set enabled: false to switch one off).
+*/ -}}
+{{- $name := printf "%s-rauthy-providers" (include "pnex.fullname" .) }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "pnex.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "2"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  template:
+    spec:
+      {{- include "pnex.podSecurity" . | nindent 6 }}
+      restartPolicy: OnFailure
+      containers:
+        - name: providers
+          image: {{ .Values.rauthy.branding.image }}
+          {{- include "pnex.containerSecurity" . | nindent 10 }}
+          env:
+            - name: API_KEY_SECRET
+              valueFrom:
+                secretKeyRef: { name: {{ include "pnex.secretName" . }}, key: rauthy-api-key-secret }
+            - { name: BASE, value: "http://{{ include "pnex.fullname" . }}-rauthy:8080/auth/v1" }
+            {{- range $i, $p := .Values.rauthy.providers }}
+            {{- with $p.existingSecret }}
+            - name: CLIENT_SECRET_{{ $i }}
+              valueFrom:
+                secretKeyRef: { name: {{ required "rauthy.providers[].existingSecret.name is required" .name }}, key: {{ required "rauthy.providers[].existingSecret.key is required" .key }} }
+            {{- end }}
+            {{- end }}
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              rcurl() { curl -H 'X-Forwarded-For: 127.0.0.1' "$@"; }
+              until rcurl -sf -o /dev/null "$BASE/.well-known/openid-configuration"; do
+                echo "rauthy not ready, retrying..."; sleep 3
+              done
+              dollar='$'
+              auth="Authorization: API-Key pnex-install${dollar}${API_KEY_SECRET}"
+              if ! list=$(rcurl -sfS -X POST -H "$auth" "$BASE/providers"); then
+                echo "The API key pnex-install cannot manage sign-in providers."
+                echo "Installs created before chart 0.5.0: in the Rauthy admin UI (API Keys),"
+                echo "give pnex-install the AuthProviders group (read, create, update), then upgrade again."
+                exit 1
+              fi
+              # upsert NAME FILE SECRET: create the provider, or update the one with this name.
+              upsert() {
+                case "$3" in *'"'*|*'\'*)
+                  echo "client secret of provider '$1' contains a quote or a backslash: not supported"; exit 1;;
+                esac
+                SECRET="$3" awk 'BEGIN { s = ENVIRON["SECRET"] }
+                  { i = index($0, "@CLIENT_SECRET@"); if (i) $0 = substr($0, 1, i - 1) s substr($0, i + 15); print }' \
+                  "$2" >/tmp/provider.json
+                id=$(echo "$list" | grep -o '"id":"[^"]*","name":"[^"]*"' | grep -F "\"name\":\"$1\"" \
+                  | sed 's/^"id":"\([^"]*\)".*/\1/' | head -n 1)
+                if [ -n "$id" ]; then
+                  rcurl -sfS -o /dev/null -X PUT -H "$auth" -H 'Content-Type: application/json' \
+                    --data-binary @/tmp/provider.json "$BASE/providers/$id"
+                  echo "provider '$1' updated"
+                else
+                  rcurl -sfS -o /dev/null -X POST -H "$auth" -H 'Content-Type: application/json' \
+                    --data-binary @/tmp/provider.json "$BASE/providers/create"
+                  echo "provider '$1' created"
+                fi
+              }
+              {{- range $i, $p := .Values.rauthy.providers }}
+              upsert {{ $p.name | quote }} /providers/{{ $i }}.json "${CLIENT_SECRET_{{ $i }}:-}"
+              {{- end }}
+          volumeMounts:
+            - { name: providers, mountPath: /providers, readOnly: true }
+      volumes:
+        - name: providers
+          configMap:
+            name: {{ $name }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "pnex.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "1"
+    helm.sh/hook-delete-policy: before-hook-creation
+data:
+  {{- range $i, $p := .Values.rauthy.providers }}
+  {{- $preset := $p.preset | default "" }}
+  {{- $req := dict }}
+  {{- if eq $preset "microsoft" }}
+  {{- $ms := printf "https://login.microsoftonline.com/%s" ($p.tenant | default "common") }}
+  {{- $req = dict "typ" "oidc" "issuer" (printf "%s/v2.0" $ms)
+        "authorization_endpoint" (printf "%s/oauth2/v2.0/authorize" $ms)
+        "token_endpoint" (printf "%s/oauth2/v2.0/token" $ms)
+        "userinfo_endpoint" "https://graph.microsoft.com/oidc/userinfo"
+        "jwks_endpoint" (printf "%s/discovery/v2.0/keys" $ms)
+        "scope" "openid profile email" "use_pkce" true }}
+  {{- else if eq $preset "google" }}
+  {{- $req = dict "typ" "google" "issuer" "https://accounts.google.com"
+        "authorization_endpoint" "https://accounts.google.com/o/oauth2/v2/auth"
+        "token_endpoint" "https://oauth2.googleapis.com/token"
+        "userinfo_endpoint" "https://openidconnect.googleapis.com/v1/userinfo"
+        "jwks_endpoint" "https://www.googleapis.com/oauth2/v3/certs"
+        "scope" "openid profile email" "use_pkce" true }}
+  {{- else if eq $preset "github" }}
+  {{- /* Same values as the GitHub template of Rauthy's admin UI. */}}
+  {{- $req = dict "typ" "github" "issuer" "github.com"
+        "authorization_endpoint" "https://github.com/login/oauth/authorize"
+        "token_endpoint" "https://github.com/login/oauth/access_token"
+        "userinfo_endpoint" "https://api.github.com/user"
+        "scope" "user:email" "use_pkce" false
+        "mfa_claim_path" "$.two_factor_authentication" "mfa_claim_value" "true" }}
+  {{- else if eq $preset "" }}
+  {{- $req = dict "typ" "oidc"
+        "issuer" (required (printf "rauthy.providers[%d].issuer is required" $i) $p.issuer)
+        "authorization_endpoint" (required (printf "rauthy.providers[%d].authorizationEndpoint is required" $i) $p.authorizationEndpoint)
+        "token_endpoint" (required (printf "rauthy.providers[%d].tokenEndpoint is required" $i) $p.tokenEndpoint)
+        "userinfo_endpoint" (required (printf "rauthy.providers[%d].userinfoEndpoint is required" $i) $p.userinfoEndpoint)
+        "scope" "openid profile email" "use_pkce" true }}
+  {{- with $p.jwksEndpoint }}{{ $_ := set $req "jwks_endpoint" . }}{{ end }}
+  {{- else }}
+  {{- fail (printf "rauthy.providers[%d].preset: unknown %q (microsoft, google, github or empty)" $i $preset) }}
+  {{- end }}
+  {{- with $p.scope }}{{ $_ := set $req "scope" . }}{{ end }}
+  {{- if hasKey $p "usePkce" }}{{ $_ := set $req "use_pkce" $p.usePkce }}{{ end }}
+  {{- if and (not $p.existingSecret) (not $req.use_pkce) }}
+  {{- fail (printf "rauthy.providers[%d]: set existingSecret or usePkce" $i) }}
+  {{- end }}
+  {{- $_ := set $req "name" (required "rauthy.providers[].name is required" $p.name) }}
+  {{- $_ := set $req "client_id" (required (printf "rauthy.providers[%d].clientId is required" $i) $p.clientId) }}
+  {{- $_ := set $req "client_secret" (ternary "@CLIENT_SECRET@" nil (not (empty $p.existingSecret))) }}
+  {{- $_ := set $req "client_secret_basic" true }}
+  {{- $_ := set $req "client_secret_post" (eq $preset "github") }}
+  {{- $_ := set $req "enabled" (ternary $p.enabled true (hasKey $p "enabled")) }}
+  {{- /* Off by default: a user must exist in Rauthy before signing in, and an
+       upstream account never takes over a local one by its e-mail alone. */}}
+  {{- $_ := set $req "auto_onboarding" (and (hasKey $p "autoOnboarding") $p.autoOnboarding) }}
+  {{- $_ := set $req "auto_link" (and (hasKey $p "autoLink") $p.autoLink) }}
+  {{ $i }}.json: {{ toJson $req | quote }}
+  {{- end }}
+{{- end }}

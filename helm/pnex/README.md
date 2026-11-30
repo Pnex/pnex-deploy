@@ -1,6 +1,6 @@
 # pnex
 
-![Version: 0.4.0](https://img.shields.io/badge/Version-0.4.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
+![Version: 0.5.0](https://img.shields.io/badge/Version-0.5.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
 
 PNeX on Kubernetes — API, job worker, Rauthy (OIDC), OpenObserve, Valkey, RustFS and a CloudNativePG database.
 
@@ -108,6 +108,7 @@ Kubernetes: `>=1.27.0-0`
 | rauthy.peerIpHeader | string | `""` | Header carrying the real client IP when a CDN sits in front of the ingress (e.g. "CF-Connecting-IP" behind Cloudflare). Without it, sessions are bound to the CDN edge IP, which changes between requests and breaks login. Only set it if the origin is reachable exclusively through the CDN. |
 | rauthy.persistence.size | string | `"1Gi"` |  |
 | rauthy.persistence.storageClass | string | `""` |  |
+| rauthy.providers | list | `[]` | Upstream sign-in providers: one button each on the login page. A post-install/upgrade job creates or updates them by `name`; a provider removed from this list stays in Rauthy (set `enabled: false` instead). `preset`: `microsoft` (with `tenant`: common, organizations, consumers or a tenant id), `google`, `github`, or empty for any OIDC provider, which then needs `issuer`, `authorizationEndpoint`, `tokenEndpoint`, `userinfoEndpoint` and optionally `jwksEndpoint`. Each one takes `clientId`, `existingSecret: {name, key}` (the client secret), and optionally `scope`, `usePkce`, `enabled` (true). `autoOnboarding` (false): create the Rauthy account on first sign-in. Rauthy checks no e-mail domain here: restrict who may sign in at the provider (Microsoft: your tenant id; Google: an "Internal" app). `autoLink` (false): attach the sign-in to an existing account with the same e-mail. Keep it off with a multi-tenant provider: another tenant can claim any e-mail. Callback URL to register at the provider: https://<publicHost>/auth/v1/providers/callback |
 | rauthy.registration | string | `""` | Self-registration needs working mail (activation link). Defaults to smtp.enabled when left empty. |
 | rauthy.resources.limits.memory | string | `"512Mi"` |  |
 | rauthy.resources.requests.cpu | string | `"50m"` |  |

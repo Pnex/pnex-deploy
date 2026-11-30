@@ -14,6 +14,11 @@ PNeX is deploying on https://{{ .Values.publicHost }}/
 {{- end }}
 
   Rauthy admin UI: https://{{ .Values.publicHost }}/auth/v1/admin
+{{- if .Values.rauthy.providers }}
+
+  Sign-in providers: register this callback URL at each provider:
+    https://{{ .Values.publicHost }}/auth/v1/providers/callback
+{{- end }}
 
   Back up the secrets vault keyring with your database backups (org
   secrets cannot be decrypted without it):

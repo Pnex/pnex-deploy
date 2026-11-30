@@ -4,7 +4,7 @@
 {{- $name := printf "%s-rauthy" (include "pnex.fullname" .) }}
 {{- $secret := include "pnex.secretName" . }}
 {{- $host := .Values.publicHost }}
-{{- $apiKey := dict "name" "pnex-install" "access" (list (dict "group" "Clients" "access_rights" (list "read" "create" "update" "delete"))) }}
+{{- $apiKey := dict "name" "pnex-install" "access" (list (dict "group" "Clients" "access_rights" (list "read" "create" "update" "delete")) (dict "group" "AuthProviders" "access_rights" (list "read" "create" "update"))) }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
