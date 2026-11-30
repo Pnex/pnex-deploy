@@ -66,6 +66,12 @@ secrets:
   browserCdpToken: ""
   # -- SearXNG `server.secret_key` (`searxng.enabled`). Generated when empty.
   searxngSecretKey: ""
+  # -- GitLab `root` password (`gitlab.enabled`), read on its first boot only.
+  # Generated when empty.
+  gitlabRootPassword: ""
+  # -- Registry password of the user `pnex` (`registry.enabled`). Generated
+  # when empty.
+  registryPassword: ""
 
 # ── Outgoing mail (Rauthy: account activation, password reset) ─────────
 smtp:
@@ -308,6 +314,50 @@ ollama:
   resources:
     requests: { cpu: "1", memory: 2Gi }
     limits: { memory: 4Gi }
+
+# ── GitLab + Docker registry (optional, test installs only) ────────────
+# -- A small GitLab CE and a registry to test coder agents (clone, push) and
+# image builds. One pod each, no backup. Each has its own Ingress host
+# (gitlab.<publicHost>, registry.<publicHost> by default): point the DNS
+# at the ingress controller. Merge requests stay GitHub only (D752).
+# Credentials: `root` / secret key gitlab-root-password, `pnex` / secret
+# key registry-password.
+gitlab:
+  enabled: false
+  image: gitlab/gitlab-ce:19.6.1-ce.0
+  host: ""
+  persistence:
+    size: 20Gi
+    storageClass: ""
+  resources:
+    requests: { cpu: "1", memory: 4Gi }
+    limits: { memory: 6Gi }
+  # -- CI of the chart's GitLab. Create an instance runner in GitLab (Admin >
+  # CI/CD > Runners), then set its glrt- token here. CI jobs run code
+  # pushed by agents: give them their own namespace (created beforehand).
+  runner:
+    enabled: false
+    token: ""
+    image: gitlab/gitlab-runner:alpine-v19.6.1
+    # -- Default: the release namespace.
+    jobNamespace: ""
+    concurrent: 2
+    # -- Image of a job that names none.
+    defaultImage: alpine:3.22
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { memory: 256Mi }
+
+registry:
+  enabled: false
+  image: registry:3.1.2
+  host: ""
+  persistence:
+    size: 20Gi
+    storageClass: ""
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 512Mi }
 
 # ── PostgreSQL (CloudNativePG operator must be installed) ───────────────
 postgres:

@@ -1,0 +1,115 @@
+# Optional GitLab CE to test coder agents (clone, push) without a public
+# forge. One pod, no backup: a test install only. Reached on its own
+# Ingress host (gitlab.<publicHost> by default), HTTPS only, no SSH.
+{{- if .Values.gitlab.enabled }}
+{{- $name := printf "%s-gitlab" (include "pnex.fullname" .) }}
+{{- $host := .Values.gitlab.host | default (printf "gitlab.%s" .Values.publicHost) }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "pnex.labels" . | nindent 4 }}
+    {{- include "pnex.selector" (list . "gitlab") | nindent 4 }}
+spec:
+  replicas: 1
+  serviceName: {{ $name }}
+  selector:
+    matchLabels:
+      {{- include "pnex.selector" (list . "gitlab") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "pnex.selector" (list . "gitlab") | nindent 8 }}
+    spec:
+      {{- include "pnex.podSecurity" . | nindent 6 }}
+      containers:
+        # The omnibus image runs as root and drops to its own users: the
+        # chart's non-root hardening does not apply.
+        - name: gitlab
+          image: {{ .Values.gitlab.image }}
+          env:
+            # Read on the first boot only.
+            - name: GITLAB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ include "pnex.secretName" . }}, key: gitlab-root-password }
+            # TLS ends at the ingress; small footprint (no metrics, no
+            # built-in registry: the chart's registry serves images).
+            - name: GITLAB_OMNIBUS_CONFIG
+              value: |
+                external_url 'https://{{ $host }}'
+                nginx['listen_port'] = 80
+                nginx['listen_https'] = false
+                letsencrypt['enable'] = false
+                registry['enable'] = false
+                gitlab_kas['enable'] = false
+                prometheus_monitoring['enable'] = false
+                puma['worker_processes'] = 0
+                sidekiq['concurrency'] = 5
+          ports:
+            - { name: http, containerPort: 80 }
+          # The first boot runs a reconfigure of several minutes.
+          startupProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 10
+            failureThreshold: 90
+          readinessProbe:
+            httpGet: { path: /users/sign_in, port: http }
+            periodSeconds: 15
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 30
+          resources:
+            {{- toYaml .Values.gitlab.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /etc/gitlab, subPath: config }
+            - { name: data, mountPath: /var/log/gitlab, subPath: logs }
+            - { name: data, mountPath: /var/opt/gitlab, subPath: data }
+            - { name: shm, mountPath: /dev/shm }
+      volumes:
+        - name: shm
+          emptyDir: { medium: Memory, sizeLimit: 256Mi }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        {{- include "pnex.persistence" .Values.gitlab.persistence | nindent 8 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "pnex.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "pnex.selector" (list . "gitlab") | nindent 4 }}
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "pnex.labels" . | nindent 4 }}
+  annotations:
+    {{- include "pnex.ingressAnnotations" . | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tls }}
+  tls:
+    - secretName: {{ $name }}-tls
+      hosts: [{{ $host | quote }}]
+  {{- end }}
+  rules:
+    - host: {{ $host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $name }}
+                port: { name: http }
+{{- end }}

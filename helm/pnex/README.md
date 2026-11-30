@@ -1,6 +1,6 @@
 # pnex
 
-![Version: 0.3.4](https://img.shields.io/badge/Version-0.3.4-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: latest](https://img.shields.io/badge/AppVersion-latest-informational?style=flat-square)
+![Version: 0.3.5](https://img.shields.io/badge/Version-0.3.5-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: latest](https://img.shields.io/badge/AppVersion-latest-informational?style=flat-square)
 
 PNeX on Kubernetes — API, job worker, Rauthy (OIDC), OpenObserve, Valkey, RustFS and a CloudNativePG database.
 
@@ -57,6 +57,10 @@ Kubernetes: `>=1.27.0-0`
 | deviceEdge.tls | object | `{"existingSecret":""}` | Server certificate of the device endpoint. Empty = a private CA and a certificate for `host` are generated once and kept across upgrades (Secret `<release>-device-edge-tls`, keys tls.crt/tls.key/ca.crt): firmware then pins that CA instead of deviceCa.pem. Set it to a kubernetes.io/tls Secret you manage (cert-manager...) to use a public certificate; deviceCa.pem must then hold its root. |
 | flowWorker | object | `{"replicas":0,"resources":{"limits":{"memory":"1Gi"},"requests":{"cpu":"100m","memory":"256Mi"}},"terminationGracePeriodSeconds":300}` | 0 = the API pods also run the flows (fine for one node). > 0 = the API pods only serve HTTP/websockets and these pods (same image, no Service, no ingress, api.extraEnv applies) run every flow: a flow spike or a runaway user flow never starves the API. Device commands then always go through the Valkey bus (D107). |
 | flowWorker.terminationGracePeriodSeconds | int | `300` | Holds the imports singleton (scheduled runs start here): lets a run in progress finish (longest 203 s, the app cuts at 270 s); idle pods stop at once. |
+| gitlab | object | `{"enabled":false,"host":"","image":"gitlab/gitlab-ce:19.6.1-ce.0","persistence":{"size":"20Gi","storageClass":""},"resources":{"limits":{"memory":"6Gi"},"requests":{"cpu":"1","memory":"4Gi"}},"runner":{"concurrent":2,"defaultImage":"alpine:3.22","enabled":false,"image":"gitlab/gitlab-runner:alpine-v19.6.1","jobNamespace":"","resources":{"limits":{"memory":"256Mi"},"requests":{"cpu":"50m","memory":"64Mi"}},"token":""}}` | A small GitLab CE and a registry to test coder agents (clone, push) and image builds. One pod each, no backup. Each has its own Ingress host (gitlab.<publicHost>, registry.<publicHost> by default): point the DNS at the ingress controller. Merge requests stay GitHub only (D752). Credentials: `root` / secret key gitlab-root-password, `pnex` / secret key registry-password. |
+| gitlab.runner | object | `{"concurrent":2,"defaultImage":"alpine:3.22","enabled":false,"image":"gitlab/gitlab-runner:alpine-v19.6.1","jobNamespace":"","resources":{"limits":{"memory":"256Mi"},"requests":{"cpu":"50m","memory":"64Mi"}},"token":""}` | CI of the chart's GitLab. Create an instance runner in GitLab (Admin > CI/CD > Runners), then set its glrt- token here. CI jobs run code pushed by agents: give them their own namespace (created beforehand). |
+| gitlab.runner.defaultImage | string | `"alpine:3.22"` | Image of a job that names none. |
+| gitlab.runner.jobNamespace | string | `""` | Default: the release namespace. |
 | image.pullPolicy | string | `"Always"` |  |
 | image.registry | string | `"docker.io/shanisma"` |  |
 | image.tag | string | `""` | Defaults to .Chart.AppVersion (`latest` = last green main). Pin `main-<sha>` for reproducible deployments. |
@@ -109,6 +113,14 @@ Kubernetes: `>=1.27.0-0`
 | rauthy.resources.requests.cpu | string | `"50m"` |  |
 | rauthy.resources.requests.memory | string | `"128Mi"` |  |
 | rauthy.trustedProxies | string | `"10.0.0.0/8\n172.16.0.0/12\n192.168.0.0/16"` | Ranges Rauthy trusts X-Forwarded-For from (newline separated): the pod CIDR of the ingress controller and of the chart's own jobs. Default: the private ranges, which cover every CNI (k3s 10.42/16, microk8s 10.1/16, kind 10.244/16...). Narrow it to the pod CIDR on a shared cluster. Untrusted peers get "Invalid IP Address" (login broken). |
+| registry.enabled | bool | `false` |  |
+| registry.host | string | `""` |  |
+| registry.image | string | `"registry:3.1.2"` |  |
+| registry.persistence.size | string | `"20Gi"` |  |
+| registry.persistence.storageClass | string | `""` |  |
+| registry.resources.limits.memory | string | `"512Mi"` |  |
+| registry.resources.requests.cpu | string | `"50m"` |  |
+| registry.resources.requests.memory | string | `"64Mi"` |  |
 | rustfs.bucket | string | `"pnex"` |  |
 | rustfs.image | string | `"rustfs/rustfs:1.0.7"` |  |
 | rustfs.initImage | string | `"amazon/aws-cli:2.42.7"` | One-shot bucket creation (AWS CLI — no MinIO product in the stack). |
@@ -120,14 +132,16 @@ Kubernetes: `>=1.27.0-0`
 | rustfs.resources.requests.memory | string | `"128Mi"` |  |
 | searxng | object | `{"enabled":false,"image":"searxng/searxng:2026.10.19-81371861f","replicas":1,"resources":{"limits":{"memory":"512Mi"},"requests":{"cpu":"50m","memory":"256Mi"}},"settings":{}}` | Service `<release>-searxng:8080`, internal only: declare it in PNeX (web search settings) as kind searxng, address http://<release>-searxng:8080, no key. Its host is added to PNEX_EGRESS_ALLOW_HOSTS of the API and flow workers; `api.egressDenyCidrs` must not cover the service CIDR. |
 | searxng.settings | object | `{}` | Merged over the chart's settings.yml (use_default_settings, JSON format on, limiter off), e.g. { search: { safe_search: 1 } }. |
-| secrets | object | `{"adminPassword":"","browserCdpToken":"","edgeSecret":"","existingSecret":"","flowClusterToken":"","flowRuntimeToken":"","notifyInternalToken":"","o2RootPassword":"","rauthyApiKeySecret":"","rauthyEncKey":"","rauthyEncKeyId":"","rauthySecretApi":"","rauthySecretRaft":"","rustfsAccessKey":"","rustfsSecretKey":"","searxngSecretKey":"","secretsKeys":"","valkeyPassword":""}` | Keep real values in an encrypted values file (sops), never in plain text in git. Any value left empty is generated once in-cluster and then kept (the Secret is annotated `helm.sh/resource-policy: keep`): upgrades never rotate it. Rauthy's encryption key and raft secret must stay stable for the lifetime of its database. |
+| secrets | object | `{"adminPassword":"","browserCdpToken":"","edgeSecret":"","existingSecret":"","flowClusterToken":"","flowRuntimeToken":"","gitlabRootPassword":"","notifyInternalToken":"","o2RootPassword":"","rauthyApiKeySecret":"","rauthyEncKey":"","rauthyEncKeyId":"","rauthySecretApi":"","rauthySecretRaft":"","registryPassword":"","rustfsAccessKey":"","rustfsSecretKey":"","searxngSecretKey":"","secretsKeys":"","valkeyPassword":""}` | Keep real values in an encrypted values file (sops), never in plain text in git. Any value left empty is generated once in-cluster and then kept (the Secret is annotated `helm.sh/resource-policy: keep`): upgrades never rotate it. Rauthy's encryption key and raft secret must stay stable for the lifetime of its database. |
 | secrets.adminPassword | string | `""` | Rauthy bootstrap admin password: first start only, change it later from the Rauthy account page. |
 | secrets.browserCdpToken | string | `""` | Bearer token of the headless browsers' CDP port (`browsers.*.tokenEnv`), to paste in the PNeX browser endpoint (>= 32 chars). Generated when empty. |
 | secrets.edgeSecret | string | `""` | Shared secret the device edge adds to every request (`X-Pnex-Edge`): the API trusts the edge's TLS and client-certificate headers only with it (>= 16 chars). Generated when empty. |
 | secrets.existingSecret | string | `""` | Use a Secret you manage yourself instead (same keys as the generated `<release>-secrets`, see templates/secrets.yaml); all values below are then ignored. |
 | secrets.flowClusterToken | string | `""` | Shared by every API pod (internal flow-cluster routes, fail-closed). |
+| secrets.gitlabRootPassword | string | `""` | GitLab `root` password (`gitlab.enabled`), read on its first boot only. Generated when empty. |
 | secrets.rauthyApiKeySecret | string | `""` | Bootstrap API key secret (>= 64 alphanumeric chars), used by the branding job: `Authorization: API-Key pnex-install$<secret>`. |
 | secrets.rauthyEncKeyId | string | `""` | Encryption key: id = alphanumeric, key = base64 of 32 random bytes (`openssl rand -base64 32`). |
+| secrets.registryPassword | string | `""` | Registry password of the user `pnex` (`registry.enabled`). Generated when empty. |
 | secrets.searxngSecretKey | string | `""` | SearXNG `server.secret_key` (`searxng.enabled`). Generated when empty. |
 | secrets.secretsKeys | string | `""` | Org secrets vault keyring, `k1:<base64 of 32 bytes>`. The server refuses to start without it, and an org secret encrypted under a key that is lost can never be read again: back it up (sops) with the database backups. Rotation: `k2:<new>,k1:<old>`, upgrade, run the re-encryption from the platform status page, then drop `k1`. |
 | smtp.enabled | bool | `false` |  |
