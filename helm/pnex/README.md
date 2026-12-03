@@ -1,6 +1,6 @@
 # pnex
 
-![Version: 0.8.0](https://img.shields.io/badge/Version-0.8.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
+![Version: 0.8.1](https://img.shields.io/badge/Version-0.8.1-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
 
 PNeX on Kubernetes — API, job worker, Rauthy (OIDC), OpenObserve, Valkey, RustFS and a CloudNativePG database.
 
@@ -253,7 +253,7 @@ Kubernetes: `>=1.27.0-0`
 | rauthy.resources.limits.memory | string | `"512Mi"` |  |
 | rauthy.resources.requests.cpu | string | `"50m"` |  |
 | rauthy.resources.requests.memory | string | `"128Mi"` |  |
-| rauthy.trustedProxies | string | `"10.0.0.0/8\n172.16.0.0/12\n192.168.0.0/16"` | Ranges Rauthy trusts X-Forwarded-For from (newline separated): the pod CIDR of the ingress controller and of the chart's own jobs. Default: the private ranges, which cover every CNI (k3s 10.42/16, microk8s 10.1/16, kind 10.244/16...). Narrow it to the pod CIDR on a shared cluster. Untrusted peers get "Invalid IP Address" (login broken). |
+| rauthy.trustedProxies | string | `"10.0.0.0/8\n172.16.0.0/12\n192.168.0.0/16\n100.64.0.0/10"` | Ranges Rauthy trusts X-Forwarded-For from (newline separated): the pod CIDR of the ingress controller and of the chart's own jobs. Default: the private ranges and the shared address space 100.64.0.0/10, which cover the usual CNIs (k3s 10.42/16, microk8s 10.1/16, kind 10.244/16, Scaleway Kapsule 100.64/15...). Narrow it to the pod CIDR on a shared cluster. Untrusted peers get "Invalid IP Address" (login broken). |
 | registry.enabled | bool | `false` |  |
 | registry.host | string | `""` |  |
 | registry.image | string | `"registry:3.1.2"` |  |

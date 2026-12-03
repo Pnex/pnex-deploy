@@ -430,10 +430,11 @@ rauthy:
   image: ghcr.io/sebadob/rauthy:0.38.0
   # -- Ranges Rauthy trusts X-Forwarded-For from (newline separated): the pod
   # CIDR of the ingress controller and of the chart's own jobs. Default: the
-  # private ranges, which cover every CNI (k3s 10.42/16, microk8s 10.1/16,
-  # kind 10.244/16...). Narrow it to the pod CIDR on a shared cluster.
+  # private ranges and the shared address space 100.64.0.0/10, which cover the
+  # usual CNIs (k3s 10.42/16, microk8s 10.1/16, kind 10.244/16, Scaleway
+  # Kapsule 100.64/15...). Narrow it to the pod CIDR on a shared cluster.
   # Untrusted peers get "Invalid IP Address" (login broken).
-  trustedProxies: "10.0.0.0/8\n172.16.0.0/12\n192.168.0.0/16"
+  trustedProxies: "10.0.0.0/8\n172.16.0.0/12\n192.168.0.0/16\n100.64.0.0/10"
   # -- Header carrying the real client IP when a CDN sits in front of the
   # ingress (e.g. "CF-Connecting-IP" behind Cloudflare). Without it, sessions
   # are bound to the CDN edge IP, which changes between requests and breaks
