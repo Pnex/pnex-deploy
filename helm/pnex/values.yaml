@@ -133,7 +133,8 @@ api:
   rateLimit:
     enabled: true
     # -- CIDRs whose X-Forwarded-For is trusted to find the client IP. Empty =
-    # the server default (private ranges: covers the ingress controller).
+    # the server default (private ranges + 100.64.0.0/10: covers the ingress
+    # controller).
     # Behind a CDN, append its ranges so the limit applies per real client,
     # not per CDN edge (Cloudflare: https://www.cloudflare.com/ips/).
     trustedProxies: ""
