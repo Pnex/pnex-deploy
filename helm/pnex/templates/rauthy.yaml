@@ -134,6 +134,8 @@ spec:
             # an empty SMTP_FROM makes Rauthy panic.
             - { name: SMTP_URL, value: {{ required "smtp.host is required" .Values.smtp.host | quote }} }
             - { name: SMTP_PORT, value: {{ .Values.smtp.port | quote }} }
+            # No fallback between modes since Rauthy 0.37: 465 = implicit TLS, anything else STARTTLS.
+            - { name: SMTP_TLS_MODE, value: {{ .Values.smtp.tlsMode | default (ternary "tls" "starttls" (eq (toString .Values.smtp.port) "465")) | quote }} }
             - { name: SMTP_USERNAME, value: {{ .Values.smtp.username | quote }} }
             - name: SMTP_PASSWORD
               valueFrom:

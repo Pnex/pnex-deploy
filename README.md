@@ -200,7 +200,7 @@ certificates) and Docker volumes for the data. `pnexctl` goes to
 | pki | `alpine:3.22` | One-shot: local root CA (10 years, created once) + server certificate (renewed automatically). |
 | pnex-server | `shanisma/pnex-server-rs` | API, websockets, web UI, flow runtime. Migrates the database at start. |
 | pnex-builder | `shanisma/pnex-builder-rs` | Job worker: firmware builds (PlatformIO) and 360° stitching. |
-| rauthy | `ghcr.io/sebadob/rauthy:0.36.2` | OpenID Connect identity provider (`/auth/v1/`). |
+| rauthy | `ghcr.io/sebadob/rauthy:0.38.0` | OpenID Connect identity provider (`/auth/v1/`). |
 | postgres | `postgres:18-alpine` | The only database: data, job queue, firmware artefacts (`--storage fs`). |
 | openobserve | `openobserve/openobserve:v1.2.0` | Telemetry storage. |
 | valkey | `valkey/valkey:9.2.1-alpine` | Device presence leases (anti-clone), device command bus, live last-value cache. No persistence (no disk writes). |
@@ -253,6 +253,12 @@ sudo pnexctl uninstall --purge # remove EVERYTHING (data, CA, /opt/pnex)
 **Upgrading** is simply re-running the installer (or `pnexctl upgrade`): it
 fetches the recipe, keeps `.env` secrets, pulls the new images and recreates
 what changed. Database migrations run when `pnex-server` starts.
+
+**Rauthy 0.38** changes its storage, cannot be rolled back and only upgrades
+from 0.37. An install still on Rauthy 0.36 must start 0.37.2 once before
+`pnexctl upgrade`: back up `state/rauthy`, set the `rauthy` image of
+`/opt/pnex/compose.yaml` to `ghcr.io/sebadob/rauthy:0.37.2`, run
+`docker compose up -d rauthy` there and wait until it is healthy, then upgrade.
 
 **Customising**: lines added at the end of `/opt/pnex/.env`, below the
 `user overrides` marker, survive re-runs (e.g. `O2_MEM_LIMIT='2g'`,

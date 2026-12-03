@@ -834,6 +834,8 @@ render_state() {
         if [[ -n $SMTP_URL ]]; then
             echo "SMTP_URL=$SMTP_URL"
             echo "SMTP_PORT=$SMTP_PORT"
+            # Rauthy >= 0.37 never falls back: 465 = implicit TLS, anything else STARTTLS.
+            if [[ $SMTP_PORT == 465 ]]; then echo "SMTP_TLS_MODE=tls"; else echo "SMTP_TLS_MODE=starttls"; fi
             [[ -n $SMTP_USERNAME ]] && echo "SMTP_USERNAME=$SMTP_USERNAME"
             [[ -n $SMTP_PASSWORD ]] && echo "SMTP_PASSWORD='$SMTP_PASSWORD'"
             echo "SMTP_FROM='$SMTP_FROM'"

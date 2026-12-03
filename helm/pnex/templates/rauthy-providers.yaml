@@ -149,6 +149,8 @@ data:
        upstream account never takes over a local one by its e-mail alone. */}}
   {{- $_ := set $req "auto_onboarding" (and (hasKey $p "autoOnboarding") $p.autoOnboarding) }}
   {{- $_ := set $req "auto_link" (and (hasKey $p "autoLink") $p.autoLink) }}
+  {{- /* Required since Rauthy 0.38: no button, sign-in through ?idp_hint only. */}}
+  {{- $_ := set $req "hide_login" (and (hasKey $p "hideLogin") $p.hideLogin) }}
   {{ $i }}.json: {{ toJson $req | quote }}
   {{- end }}
 {{- end }}

@@ -13,6 +13,24 @@ helm repo update
 helm install {{ template "chart.name" . }} pnex/{{ template "chart.name" . }} -f my-values.yaml
 ```
 
+## Upgrading
+
+**Rauthy 0.38 (chart 0.8.0)** changes its storage and cannot be rolled back,
+and it only upgrades from 0.37. From chart 0.7.0 or older (Rauthy 0.36), back
+up the Rauthy volume, then upgrade in two steps:
+
+```bash
+helm upgrade pnex pnex/pnex --version 0.8.0 --reuse-values \
+  --set rauthy.image=ghcr.io/sebadob/rauthy:0.37.2   # wait until Rauthy is ready
+helm upgrade pnex pnex/pnex --version 0.8.0 --reuse-values \
+  --set rauthy.image=ghcr.io/sebadob/rauthy:0.38.0
+```
+
+SMTP: Rauthy 0.37 no longer guesses the TLS mode. The chart sets
+`SMTP_TLS_MODE` from `smtp.port` (465 = `tls`, otherwise `starttls`), or from
+`smtp.tlsMode`. Rauthy 0.38 also refuses to start with SMTP on and no
+`smtp.username` or password.
+
 ## External object storage and backups
 
 By default every byte lives in the cluster: RustFS for firmware and media,
@@ -104,6 +122,7 @@ rauthy:
 | `scope` | preset value | `openid profile email` (GitHub: `user:email`). |
 | `usePkce` | true (GitHub: false) | |
 | `enabled` | true | |
+| `hideLogin` | false | No button on the login page: sign in through `?idp_hint=<provider id>` only. |
 | `autoOnboarding` | false | Create the Rauthy account on the first sign-in. When false, only existing accounts can sign in. |
 | `autoLink` | false | Attach the sign-in to an existing account with the same e-mail. Keep it false with a multi-tenant provider: another tenant can set any e-mail on its accounts. |
 

@@ -1,6 +1,6 @@
 # pnex
 
-![Version: 0.7.0](https://img.shields.io/badge/Version-0.7.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
+![Version: 0.8.0](https://img.shields.io/badge/Version-0.8.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
 
 PNeX on Kubernetes — API, job worker, Rauthy (OIDC), OpenObserve, Valkey, RustFS and a CloudNativePG database.
 
@@ -11,6 +11,24 @@ helm repo add pnex https://pnex.github.io/pnex-deploy
 helm repo update
 helm install pnex pnex/pnex -f my-values.yaml
 ```
+
+## Upgrading
+
+**Rauthy 0.38 (chart 0.8.0)** changes its storage and cannot be rolled back,
+and it only upgrades from 0.37. From chart 0.7.0 or older (Rauthy 0.36), back
+up the Rauthy volume, then upgrade in two steps:
+
+```bash
+helm upgrade pnex pnex/pnex --version 0.8.0 --reuse-values \
+  --set rauthy.image=ghcr.io/sebadob/rauthy:0.37.2   # wait until Rauthy is ready
+helm upgrade pnex pnex/pnex --version 0.8.0 --reuse-values \
+  --set rauthy.image=ghcr.io/sebadob/rauthy:0.38.0
+```
+
+SMTP: Rauthy 0.37 no longer guesses the TLS mode. The chart sets
+`SMTP_TLS_MODE` from `smtp.port` (465 = `tls`, otherwise `starttls`), or from
+`smtp.tlsMode`. Rauthy 0.38 also refuses to start with SMTP on and no
+`smtp.username` or password.
 
 ## External object storage and backups
 
@@ -103,6 +121,7 @@ rauthy:
 | `scope` | preset value | `openid profile email` (GitHub: `user:email`). |
 | `usePkce` | true (GitHub: false) | |
 | `enabled` | true | |
+| `hideLogin` | false | No button on the login page: sign in through `?idp_hint=<provider id>` only. |
 | `autoOnboarding` | false | Create the Rauthy account on the first sign-in. When false, only existing accounts can sign in. |
 | `autoLink` | false | Attach the sign-in to an existing account with the same e-mail. Keep it false with a multi-tenant provider: another tenant can set any e-mail on its accounts. |
 
@@ -225,7 +244,7 @@ Kubernetes: `>=1.27.0-0`
 | postgres.storageClass | string | `""` |  |
 | publicHost | string | `"pnex.example.com"` | Public host name (no scheme). Browsers, apps and devices all use https://<publicHost>/ — TLS is terminated in front of the cluster (Cloudflare, a load balancer...) or by the ingress (`ingress.tls`). |
 | rauthy.branding | object | `{"enabled":true,"image":"curlimages/curl:8.23.0"}` | Post-install/upgrade job: PNeX theme + logos on the login pages. |
-| rauthy.image | string | `"ghcr.io/sebadob/rauthy:0.36.2"` |  |
+| rauthy.image | string | `"ghcr.io/sebadob/rauthy:0.38.0"` | From Rauthy 0.36 (chart <= 0.7), upgrade through 0.37.2 first: see "Upgrading" in the README. |
 | rauthy.peerIpHeader | string | `""` | Header carrying the real client IP when a CDN sits in front of the ingress (e.g. "CF-Connecting-IP" behind Cloudflare). Without it, sessions are bound to the CDN edge IP, which changes between requests and breaks login. Only set it if the origin is reachable exclusively through the CDN. |
 | rauthy.persistence.size | string | `"1Gi"` |  |
 | rauthy.persistence.storageClass | string | `""` |  |
@@ -276,6 +295,7 @@ Kubernetes: `>=1.27.0-0`
 | smtp.password | string | `""` | Stored in the chart Secret (key smtp-password). Ignored when secrets.existingSecret is set: put `smtp-password` in that Secret. |
 | smtp.port | int | `465` | 465 = implicit TLS, 587 = STARTTLS. Rauthy never sends in clear text. |
 | smtp.subjectPrefix | string | `"PNeX"` | Prefix of every mail subject. |
+| smtp.tlsMode | string | `""` | `tls` or `starttls`. Default: `tls` on port 465, `starttls` otherwise. |
 | smtp.username | string | `""` |  |
 | valkey.image | string | `"valkey/valkey:9.2.1-alpine"` |  |
 | valkey.maxmemory | string | `"128mb"` |  |

@@ -154,7 +154,7 @@ services:
   # as https://<domain>/auth/v1/. Bootstrap files (admin, `pnex` client, API
   # key) are read on the very first start only (empty database).
   rauthy:
-    image: ghcr.io/sebadob/rauthy:0.36.2
+    image: ghcr.io/sebadob/rauthy:0.38.0
     restart: unless-stopped
     logging: *logging
     environment:

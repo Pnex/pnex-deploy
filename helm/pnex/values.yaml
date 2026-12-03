@@ -86,6 +86,8 @@ smtp:
   host: ""
   # -- 465 = implicit TLS, 587 = STARTTLS. Rauthy never sends in clear text.
   port: 465
+  # -- `tls` or `starttls`. Default: `tls` on port 465, `starttls` otherwise.
+  tlsMode: ""
   username: ""
   from: ""
   # -- Stored in the chart Secret (key smtp-password). Ignored when
@@ -423,7 +425,9 @@ valkey:
 
 # ── Rauthy (OpenID Connect provider, served on /auth/v1/) ───────────────
 rauthy:
-  image: ghcr.io/sebadob/rauthy:0.36.2
+  # -- From Rauthy 0.36 (chart <= 0.7), upgrade through 0.37.2 first: see
+  # "Upgrading" in the README.
+  image: ghcr.io/sebadob/rauthy:0.38.0
   # -- Ranges Rauthy trusts X-Forwarded-For from (newline separated): the pod
   # CIDR of the ingress controller and of the chart's own jobs. Default: the
   # private ranges, which cover every CNI (k3s 10.42/16, microk8s 10.1/16,
