@@ -119,19 +119,12 @@ app.kubernetes.io/instance: {{ $ctx.Release.Name }}
 - name: PNEX_DEVICE_HOST
   value: {{ include "pnex.deviceHost" . | quote }}
 {{- end }}
-# Firmware artefacts and media both live in RustFS.
+# Firmware artefacts and media both live in the object store.
 - name: PNEX_STORAGE_BACKEND
   value: s3
 - name: PNEX_MEDIA_BACKEND
   value: s3
-- name: PNEX_S3_ENDPOINT
-  value: http://{{ $fullname }}-rustfs:9000
-- name: PNEX_S3_BUCKET
-  value: {{ .Values.rustfs.bucket | quote }}
-- name: PNEX_S3_REGION
-  value: {{ .Values.rustfs.region | quote }}
-- name: PNEX_S3_PATH_STYLE
-  value: "true"
+{{ include "pnex.s3Location" . }}
 - name: PNEX_S3_ACCESS_KEY
   valueFrom:
     secretKeyRef: { name: {{ $secret }}, key: rustfs-access-key }
@@ -273,3 +266,27 @@ configmap
     name: {{ include "pnex.fullname" . }}-device-ca
 {{- end }}
 {{- end }}
+
+{{/* Object store location (credentials apart): the external S3 when
+     s3.endpoint is set, else the in-cluster RustFS. */}}
+{{- define "pnex.s3Location" -}}
+{{- if .Values.s3.endpoint -}}
+- name: PNEX_S3_ENDPOINT
+  value: {{ .Values.s3.endpoint | quote }}
+- name: PNEX_S3_BUCKET
+  value: {{ .Values.s3.bucket | quote }}
+- name: PNEX_S3_REGION
+  value: {{ .Values.s3.region | quote }}
+- name: PNEX_S3_PATH_STYLE
+  value: {{ .Values.s3.pathStyle | quote }}
+{{- else -}}
+- name: PNEX_S3_ENDPOINT
+  value: http://{{ include "pnex.fullname" . }}-rustfs:9000
+- name: PNEX_S3_BUCKET
+  value: {{ .Values.rustfs.bucket | quote }}
+- name: PNEX_S3_REGION
+  value: {{ .Values.rustfs.region | quote }}
+- name: PNEX_S3_PATH_STYLE
+  value: "true"
+{{- end -}}
+{{- end -}}

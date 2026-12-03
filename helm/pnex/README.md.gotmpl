@@ -13,6 +13,47 @@ helm repo update
 helm install {{ template "chart.name" . }} pnex/{{ template "chart.name" . }} -f my-values.yaml
 ```
 
+## External object storage and backups
+
+By default every byte lives in the cluster: RustFS for firmware and media,
+the OpenObserve PVC for telemetry, and Postgres without backups. `s3.endpoint`
+moves them to an S3-compatible store you run, and the three can share one
+bucket under their own prefixes:
+
+```yaml
+s3:
+  endpoint: https://s3.fr-par.scw.cloud
+  bucket: my-pnex                # created by you: the chart creates nothing
+  region: fr-par
+secrets:
+  rustfsAccessKey: <access key>  # the S3 key, required (sops, or secrets.existingSecret)
+  rustfsSecretKey: <secret key>
+openobserve:
+  s3:
+    enabled: true                # my-pnex/openobserve/
+postgres:
+  backup:
+    enabled: true                # my-pnex/postgres/, WAL + daily base backups
+    retentionPolicy: 3d
+```
+
+| Prefix | Written by | Deletes |
+|--------|------------|---------|
+| `org_*/`, `stitch_jobs/` | PNeX API and workers | yes |
+| `openobserve/` | OpenObserve | yes (compaction, retention) |
+| `postgres/` | CloudNativePG (barman) | yes (`retentionPolicy`) |
+
+The key therefore needs read, write and delete on the bucket. To keep a
+stolen application key away from the backups, give `postgres.backup` its own
+bucket (`destinationPath`) and key (`existingSecret`, keys `ACCESS_KEY_ID`
+and `ACCESS_SECRET_KEY`). With `pipelineWorker.enabled`, set
+`secrets.rustfsPipelineAccessKey` / `rustfsPipelineSecretKey` too, and
+`s3.egress` if the store is not reached over 443.
+
+The OpenObserve PVC stays: it holds the metadata, which the bucket alone
+cannot rebuild. A restore of Postgres is a new CloudNativePG cluster
+bootstrapped from `postgres/`; back up `secrets.secretsKeys` with it.
+
 ## Sign-in providers (SSO)
 
 `rauthy.providers` adds "Sign in with …" buttons to the login page. A

@@ -1,7 +1,7 @@
 {{- if .Values.pipelineWorker.enabled }}
 # SQL transforms of data pipelines (D573): the query engine runs apart from the
 # server, on its own database login, which sees the catalogue and the job queue
-# and none of the business tables. Its network stops at Postgres, RustFS and DNS:
+# and none of the business tables. Its network stops at Postgres, the object store and DNS:
 # no application secret but the object store's (SEC-61), no Valkey, no way out.
 {{- $name := printf "%s-pipeline-worker" (include "pnex.fullname" .) }}
 {{- $dbSecret := printf "%s-db" $name }}
@@ -57,14 +57,7 @@ spec:
                 secretKeyRef: { name: {{ $dbSecret }}, key: password }
             - name: PNEX_PIPELINE_DATABASE_URL
               value: postgres://pnex_pipeline_worker:$(PNEX_PIPELINE_DB_PASSWORD)@{{ include "pnex.pgCluster" . }}-rw:5432/pnex
-            - name: PNEX_S3_ENDPOINT
-              value: http://{{ include "pnex.fullname" . }}-rustfs:9000
-            - name: PNEX_S3_BUCKET
-              value: {{ .Values.rustfs.bucket | quote }}
-            - name: PNEX_S3_REGION
-              value: {{ .Values.rustfs.region | quote }}
-            - name: PNEX_S3_PATH_STYLE
-              value: "true"
+            {{- include "pnex.s3Location" . | nindent 12 }}
             - name: PNEX_S3_ACCESS_KEY
               valueFrom:
                 secretKeyRef: { name: {{ include "pnex.secretName" . }}, key: rustfs-pipeline-access-key }
@@ -109,12 +102,22 @@ spec:
               cnpg.io/cluster: {{ include "pnex.pgCluster" . }}
       ports:
         - { port: 5432, protocol: TCP }
+    {{- if .Values.s3.endpoint }}
+    # External object store: out on its port only.
+    - to:
+        {{- range .Values.s3.egress.cidrs }}
+        - ipBlock: { cidr: {{ . | quote }} }
+        {{- end }}
+      ports:
+        - { port: {{ .Values.s3.egress.port }}, protocol: TCP }
+    {{- else }}
     - to:
         - podSelector:
             matchLabels:
               {{- include "pnex.selector" (list . "rustfs") | nindent 14 }}
       ports:
         - { port: s3, protocol: TCP }
+    {{- end }}
     # DNS, in the cluster only: TCP 53 open to the world is a way out. A NodeLocal DNS
     # cache answers on a node address and would need an ipBlock here.
     - to:

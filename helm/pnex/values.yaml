@@ -46,8 +46,15 @@ secrets:
   # re-encryption from the platform status page, then drop `k1`.
   secretsKeys: ""
   valkeyPassword: ""
+  # -- Object store credentials: RustFS's root key, or the key of the
+  # external S3 when `s3.endpoint` is set (then required, never generated).
   rustfsAccessKey: ""
   rustfsSecretKey: ""
+  # -- Pipeline worker key (`pipelineWorker.enabled`): created in RustFS,
+  # limited to datasets and pipeline steps. With `s3.endpoint`, required:
+  # a key of the external S3, limited the same way or not.
+  rustfsPipelineAccessKey: ""
+  rustfsPipelineSecretKey: ""
   rauthySecretRaft: ""
   rauthySecretApi: ""
   # -- Encryption key: id = alphanumeric, key = base64 of 32 random bytes
@@ -385,6 +392,24 @@ postgres:
     # -- 1Gi was OOMKilled at ~80 backends once max_connections went to 200.
     requests: { cpu: 100m, memory: 1Gi }
     limits: { memory: 4Gi }
+  # -- WAL archiving and daily base backups to S3 (CNPG barmanObjectStore).
+  # Restoring is a new cluster bootstrapped from this store, by hand.
+  backup:
+    enabled: false
+    # -- Default: s3://<s3.bucket>/postgres
+    destinationPath: ""
+    # -- Default: s3.endpoint
+    endpointURL: ""
+    # -- Secret with keys ACCESS_KEY_ID and ACCESS_SECRET_KEY, e.g. a key that
+    # can only reach the backups. Default: the object store key
+    # (secrets.rustfsAccessKey / rustfsSecretKey).
+    existingSecret: ""
+    # -- Base backups older than this are deleted, with the WAL they need.
+    retentionPolicy: 7d
+    # -- Base backup schedule (6 fields, seconds first): 03:00 every day.
+    schedule: "0 0 3 * * *"
+    # -- Recent boto3 checksums break on some non-AWS S3 (Scaleway): keep true there.
+    checksumWorkaround: true
 
 # ── Valkey (presence leases, device bus, live cache — no persistence) ────
 valkey:
@@ -442,8 +467,34 @@ openobserve:
   resources:
     requests: { cpu: 100m, memory: 512Mi }
     limits: { memory: 2Gi }
+  # -- Streams in the external S3 (`s3.endpoint` required, same key) rather
+  # than on the PVC, which still holds the metadata, the WAL and the cache.
+  s3:
+    enabled: false
+    # -- Default: s3.bucket
+    bucket: ""
+    prefix: openobserve/
+  extraEnv: []
+
+# ── External object store ───────────────────────────────────────────────
+# -- An S3-compatible store you run (AWS, Scaleway, MinIO...) in place of
+# the in-cluster RustFS: set `endpoint` and `bucket`, and the key in
+# `secrets.rustfsAccessKey` / `rustfsSecretKey`. Create the bucket first:
+# nothing is created. PNeX writes under `org_*/` and `stitch_jobs/`, so the
+# same bucket can hold `openobserve.s3` and `postgres.backup` under their
+# own prefixes. Empty endpoint = RustFS.
+s3:
+  endpoint: ""
+  bucket: ""
+  region: us-east-1
+  pathStyle: true
+  # -- Where the pipeline worker may connect (networkPolicy).
+  egress:
+    cidrs: ["0.0.0.0/0"]
+    port: 443
 
 # ── RustFS (S3-compatible store: firmware artefacts + media) ────────────
+# Not deployed when s3.endpoint is set.
 rustfs:
   image: rustfs/rustfs:1.0.7
   bucket: pnex

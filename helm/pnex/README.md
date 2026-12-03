@@ -1,6 +1,6 @@
 # pnex
 
-![Version: 0.5.1](https://img.shields.io/badge/Version-0.5.1-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
+![Version: 0.6.0](https://img.shields.io/badge/Version-0.6.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
 
 PNeX on Kubernetes — API, job worker, Rauthy (OIDC), OpenObserve, Valkey, RustFS and a CloudNativePG database.
 
@@ -11,6 +11,47 @@ helm repo add pnex https://pnex.github.io/pnex-deploy
 helm repo update
 helm install pnex pnex/pnex -f my-values.yaml
 ```
+
+## External object storage and backups
+
+By default every byte lives in the cluster: RustFS for firmware and media,
+the OpenObserve PVC for telemetry, and Postgres without backups. `s3.endpoint`
+moves them to an S3-compatible store you run, and the three can share one
+bucket under their own prefixes:
+
+```yaml
+s3:
+  endpoint: https://s3.fr-par.scw.cloud
+  bucket: my-pnex                # created by you: the chart creates nothing
+  region: fr-par
+secrets:
+  rustfsAccessKey: <access key>  # the S3 key, required (sops, or secrets.existingSecret)
+  rustfsSecretKey: <secret key>
+openobserve:
+  s3:
+    enabled: true                # my-pnex/openobserve/
+postgres:
+  backup:
+    enabled: true                # my-pnex/postgres/, WAL + daily base backups
+    retentionPolicy: 3d
+```
+
+| Prefix | Written by | Deletes |
+|--------|------------|---------|
+| `org_*/`, `stitch_jobs/` | PNeX API and workers | yes |
+| `openobserve/` | OpenObserve | yes (compaction, retention) |
+| `postgres/` | CloudNativePG (barman) | yes (`retentionPolicy`) |
+
+The key therefore needs read, write and delete on the bucket. To keep a
+stolen application key away from the backups, give `postgres.backup` its own
+bucket (`destinationPath`) and key (`existingSecret`, keys `ACCESS_KEY_ID`
+and `ACCESS_SECRET_KEY`). With `pipelineWorker.enabled`, set
+`secrets.rustfsPipelineAccessKey` / `rustfsPipelineSecretKey` too, and
+`s3.egress` if the store is not reached over 443.
+
+The OpenObserve PVC stays: it holds the metadata, which the bucket alone
+cannot rebuild. A restore of Postgres is a new CloudNativePG cluster
+bootstrapped from `postgres/`; back up `secrets.secretsKeys` with it.
 
 ## Sign-in providers (SSO)
 
@@ -139,6 +180,7 @@ Kubernetes: `>=1.27.0-0`
 | networkPolicy | object | `{"enabled":true}` | Valkey, OpenObserve and RustFS only accept PNeX pods (needs a CNI that enforces policies: Calico, Cilium...). |
 | ollama | object | `{"enabled":false,"image":"ollama/ollama:0.40.13","keepAlive":"-1","models":["lfm3"],"persistence":{"size":"10Gi","storageClass":""},"resources":{"limits":{"memory":"4Gi"},"requests":{"cpu":"1","memory":"2Gi"}}}` | Service `<release>-ollama:11434`, internal only: declare it in PNeX (AI providers) as kind ollama, address http://<release>-ollama:11434, no key. The models are pulled at start (needs internet egress) onto the volume. Its host is added to PNEX_EGRESS_ALLOW_HOSTS of the API and flow workers; `api.egressDenyCidrs` must not cover the service CIDR. |
 | openobserve.diskCacheMaxSize | int | `2048` |  |
+| openobserve.extraEnv | list | `[]` |  |
 | openobserve.image | string | `"openobserve/openobserve:v1.2.0"` |  |
 | openobserve.maxFileSizeInMemory | int | `128` |  |
 | openobserve.memTableMaxSize | int | `256` |  |
@@ -150,9 +192,18 @@ Kubernetes: `>=1.27.0-0`
 | openobserve.resources.requests.cpu | string | `"100m"` |  |
 | openobserve.resources.requests.memory | string | `"512Mi"` |  |
 | openobserve.rootEmail | string | `"root@pnex.local"` |  |
+| openobserve.s3 | object | `{"bucket":"","enabled":false,"prefix":"openobserve/"}` | Streams in the external S3 (`s3.endpoint` required, same key) rather than on the PVC, which still holds the metadata, the WAL and the cache. |
+| openobserve.s3.bucket | string | `""` | Default: s3.bucket |
 | pipelineWorker | object | `{"enabled":false,"extraEnv":[],"memoryMb":3072,"replicas":1,"resources":{"limits":{"memory":"4Gi"},"requests":{"cpu":"500m","memory":"4Gi"}},"spillGb":50}` | Runs the SQL transforms of data pipelines. Off by default: without it, a pipeline stays queued and its build ends in `build-timeout`. |
 | pipelineWorker.memoryMb | int | `3072` | Query engine pool: keep it at 75 % of the memory limit. |
 | pipelineWorker.spillGb | int | `50` | Disk for sorts and joins over the pool (node ephemeral storage). |
+| postgres.backup | object | `{"checksumWorkaround":true,"destinationPath":"","enabled":false,"endpointURL":"","existingSecret":"","retentionPolicy":"7d","schedule":"0 0 3 * * *"}` | WAL archiving and daily base backups to S3 (CNPG barmanObjectStore). Restoring is a new cluster bootstrapped from this store, by hand. |
+| postgres.backup.checksumWorkaround | bool | `true` | Recent boto3 checksums break on some non-AWS S3 (Scaleway): keep true there. |
+| postgres.backup.destinationPath | string | `""` | Default: s3://<s3.bucket>/postgres |
+| postgres.backup.endpointURL | string | `""` | Default: s3.endpoint |
+| postgres.backup.existingSecret | string | `""` | Secret with keys ACCESS_KEY_ID and ACCESS_SECRET_KEY, e.g. a key that can only reach the backups. Default: the object store key (secrets.rustfsAccessKey / rustfsSecretKey). |
+| postgres.backup.retentionPolicy | string | `"7d"` | Base backups older than this are deleted, with the WAL they need. |
+| postgres.backup.schedule | string | `"0 0 3 * * *"` | Base backup schedule (6 fields, seconds first): 03:00 every day. |
 | postgres.extensions | list | `["postgis","vector","pg_trgm"]` | Created by the operator's superuser (the app user `pnex` is not one), before the server's migrations look for them. |
 | postgres.imageName | string | `"ghcr.io/cloudnative-pg/postgis:18.7-3.7.0-202611131026-system-trixie"` | CNPG PostGIS image, pinned by its build date: PostGIS (geo layers), pgvector and pg_trgm. Same major as before; Debian trixie, the pnex database collates in C so the libc change rebuilds no index. |
 | postgres.instances | int | `1` |  |
@@ -196,9 +247,11 @@ Kubernetes: `>=1.27.0-0`
 | rustfs.resources.limits.memory | string | `"1Gi"` |  |
 | rustfs.resources.requests.cpu | string | `"50m"` |  |
 | rustfs.resources.requests.memory | string | `"128Mi"` |  |
+| s3 | object | `{"bucket":"","egress":{"cidrs":["0.0.0.0/0"],"port":443},"endpoint":"","pathStyle":true,"region":"us-east-1"}` | An S3-compatible store you run (AWS, Scaleway, MinIO...) in place of the in-cluster RustFS: set `endpoint` and `bucket`, and the key in `secrets.rustfsAccessKey` / `rustfsSecretKey`. Create the bucket first: nothing is created. PNeX writes under `org_*/` and `stitch_jobs/`, so the same bucket can hold `openobserve.s3` and `postgres.backup` under their own prefixes. Empty endpoint = RustFS. |
+| s3.egress | object | `{"cidrs":["0.0.0.0/0"],"port":443}` | Where the pipeline worker may connect (networkPolicy). |
 | searxng | object | `{"enabled":false,"image":"searxng/searxng:2026.10.19-81371861f","replicas":1,"resources":{"limits":{"memory":"512Mi"},"requests":{"cpu":"50m","memory":"256Mi"}},"settings":{}}` | Service `<release>-searxng:8080`, internal only: declare it in PNeX (web search settings) as kind searxng, address http://<release>-searxng:8080, no key. Its host is added to PNEX_EGRESS_ALLOW_HOSTS of the API and flow workers; `api.egressDenyCidrs` must not cover the service CIDR. |
 | searxng.settings | object | `{}` | Merged over the chart's settings.yml (use_default_settings, JSON format on, limiter off), e.g. { search: { safe_search: 1 } }. |
-| secrets | object | `{"adminPassword":"","browserCdpToken":"","edgeSecret":"","existingSecret":"","flowClusterToken":"","flowRuntimeToken":"","gitlabRootPassword":"","notifyInternalToken":"","o2RootPassword":"","rauthyApiKeySecret":"","rauthyEncKey":"","rauthyEncKeyId":"","rauthySecretApi":"","rauthySecretRaft":"","registryPassword":"","rustfsAccessKey":"","rustfsSecretKey":"","searxngSecretKey":"","secretsKeys":"","valkeyPassword":""}` | Keep real values in an encrypted values file (sops), never in plain text in git. Any value left empty is generated once in-cluster and then kept (the Secret is annotated `helm.sh/resource-policy: keep`): upgrades never rotate it. Rauthy's encryption key and raft secret must stay stable for the lifetime of its database. |
+| secrets | object | `{"adminPassword":"","browserCdpToken":"","edgeSecret":"","existingSecret":"","flowClusterToken":"","flowRuntimeToken":"","gitlabRootPassword":"","notifyInternalToken":"","o2RootPassword":"","rauthyApiKeySecret":"","rauthyEncKey":"","rauthyEncKeyId":"","rauthySecretApi":"","rauthySecretRaft":"","registryPassword":"","rustfsAccessKey":"","rustfsPipelineAccessKey":"","rustfsPipelineSecretKey":"","rustfsSecretKey":"","searxngSecretKey":"","secretsKeys":"","valkeyPassword":""}` | Keep real values in an encrypted values file (sops), never in plain text in git. Any value left empty is generated once in-cluster and then kept (the Secret is annotated `helm.sh/resource-policy: keep`): upgrades never rotate it. Rauthy's encryption key and raft secret must stay stable for the lifetime of its database. |
 | secrets.adminPassword | string | `""` | Rauthy bootstrap admin password: first start only, change it later from the Rauthy account page. |
 | secrets.browserCdpToken | string | `""` | Bearer token of the headless browsers' CDP port (`browsers.*.tokenEnv`), to paste in the PNeX browser endpoint (>= 32 chars). Generated when empty. |
 | secrets.edgeSecret | string | `""` | Shared secret the device edge adds to every request (`X-Pnex-Edge`): the API trusts the edge's TLS and client-certificate headers only with it (>= 16 chars). Generated when empty. |
@@ -208,6 +261,8 @@ Kubernetes: `>=1.27.0-0`
 | secrets.rauthyApiKeySecret | string | `""` | Bootstrap API key secret (>= 64 alphanumeric chars), used by the branding job: `Authorization: API-Key pnex-install$<secret>`. |
 | secrets.rauthyEncKeyId | string | `""` | Encryption key: id = alphanumeric, key = base64 of 32 random bytes (`openssl rand -base64 32`). |
 | secrets.registryPassword | string | `""` | Registry password of the user `pnex` (`registry.enabled`). Generated when empty. |
+| secrets.rustfsAccessKey | string | `""` | Object store credentials: RustFS's root key, or the key of the external S3 when `s3.endpoint` is set (then required, never generated). |
+| secrets.rustfsPipelineAccessKey | string | `""` | Pipeline worker key (`pipelineWorker.enabled`): created in RustFS, limited to datasets and pipeline steps. With `s3.endpoint`, required: a key of the external S3, limited the same way or not. |
 | secrets.searxngSecretKey | string | `""` | SearXNG `server.secret_key` (`searxng.enabled`). Generated when empty. |
 | secrets.secretsKeys | string | `""` | Org secrets vault keyring, `k1:<base64 of 32 bytes>`. The server refuses to start without it, and an org secret encrypted under a key that is lost can never be read again: back it up (sops) with the database backups. Rotation: `k2:<new>,k1:<old>`, upgrade, run the re-encryption from the platform status page, then drop `k1`. |
 | smtp.enabled | bool | `false` |  |

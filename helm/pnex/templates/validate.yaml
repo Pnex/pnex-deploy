@@ -1,0 +1,21 @@
+{{- /* Renders nothing: stops the install on an object store setup that could only fail at run time. */}}
+{{- $s := .Values.secrets }}
+{{- if .Values.s3.endpoint }}
+{{- if not .Values.s3.bucket }}{{ fail "s3.bucket is required with s3.endpoint" }}{{ end }}
+{{- /* No RustFS to own them: random generated keys would be refused by the S3. */}}
+{{- if and (not $s.existingSecret) (not (and $s.rustfsAccessKey $s.rustfsSecretKey)) }}
+{{- fail "s3.endpoint needs the S3 credentials in secrets.rustfsAccessKey and secrets.rustfsSecretKey (or secrets.existingSecret)" }}
+{{- end }}
+{{- if and .Values.pipelineWorker.enabled (not $s.existingSecret) (not (and $s.rustfsPipelineAccessKey $s.rustfsPipelineSecretKey)) }}
+{{- fail "s3.endpoint with pipelineWorker.enabled needs secrets.rustfsPipelineAccessKey and secrets.rustfsPipelineSecretKey (a key limited to org_*/datasets/ and org_*/pipeline-steps/, or the main one)" }}
+{{- end }}
+{{- end }}
+{{- if and .Values.openobserve.s3.enabled (not .Values.s3.endpoint) }}
+{{- fail "openobserve.s3.enabled needs s3.endpoint" }}
+{{- end }}
+{{- with .Values.postgres.backup }}
+{{- if .enabled }}
+{{- if not (or .endpointURL $.Values.s3.endpoint) }}{{ fail "postgres.backup needs postgres.backup.endpointURL or s3.endpoint" }}{{ end }}
+{{- if not (or .destinationPath $.Values.s3.bucket) }}{{ fail "postgres.backup needs postgres.backup.destinationPath or s3.bucket" }}{{ end }}
+{{- end }}
+{{- end }}
