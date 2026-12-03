@@ -44,50 +44,67 @@ spec:
       {{- end }}
   resources:
     {{- toYaml .Values.postgres.resources | nindent 4 }}
-  {{- with .Values.postgres.backup }}
-  {{- if .enabled }}
-  {{- $secret := .existingSecret | default (include "pnex.secretName" $) }}
-  {{- if .checksumWorkaround }}
-  # Recent boto3 sends integrity checksums that some non-AWS S3 (Scaleway) reject.
-  env:
-    - { name: AWS_REQUEST_CHECKSUM_CALCULATION, value: when_required }
-    - { name: AWS_RESPONSE_CHECKSUM_VALIDATION, value: when_required }
-  {{- end }}
-  # Continuous WAL archiving + base backups. WAL older than the oldest base
-  # backup kept by retentionPolicy is deleted with it.
-  backup:
-    retentionPolicy: {{ .retentionPolicy | quote }}
-    barmanObjectStore:
-      destinationPath: {{ .destinationPath | default (printf "s3://%s/postgres" $.Values.s3.bucket) | quote }}
-      endpointURL: {{ .endpointURL | default $.Values.s3.endpoint | quote }}
-      s3Credentials:
-        accessKeyId:
-          name: {{ $secret }}
-          key: {{ ternary "ACCESS_KEY_ID" "rustfs-access-key" (not (empty .existingSecret)) }}
-        secretAccessKey:
-          name: {{ $secret }}
-          key: {{ ternary "ACCESS_SECRET_KEY" "rustfs-secret-key" (not (empty .existingSecret)) }}
-      wal: { compression: gzip }
-      data: { compression: gzip }
-  {{- end }}
+  {{- if .Values.postgres.backup.enabled }}
+  # WAL archiving through the Barman Cloud plugin (the operator's native
+  # barmanObjectStore is removed in CloudNativePG 1.30).
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: {{ include "pnex.pgCluster" . }}-backup
   {{- end }}
 ---
-{{- if .Values.postgres.backup.enabled }}
+{{- with .Values.postgres.backup }}
+{{- if .enabled }}
+{{- $secret := .existingSecret | default (include "pnex.secretName" $) }}
+# Where the Barman Cloud plugin sends WAL and base backups. WAL older than
+# the oldest base backup kept by retentionPolicy is deleted with it.
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: {{ include "pnex.pgCluster" $ }}-backup
+  labels:
+    {{- include "pnex.labels" $ | nindent 4 }}
+spec:
+  retentionPolicy: {{ .retentionPolicy | quote }}
+  configuration:
+    destinationPath: {{ .destinationPath | default (printf "s3://%s/postgres" $.Values.s3.bucket) | quote }}
+    endpointURL: {{ .endpointURL | default $.Values.s3.endpoint | quote }}
+    s3Credentials:
+      accessKeyId:
+        name: {{ $secret }}
+        key: {{ ternary "ACCESS_KEY_ID" "rustfs-access-key" (not (empty .existingSecret)) }}
+      secretAccessKey:
+        name: {{ $secret }}
+        key: {{ ternary "ACCESS_SECRET_KEY" "rustfs-secret-key" (not (empty .existingSecret)) }}
+    wal: { compression: gzip }
+    data: { compression: gzip }
+  {{- if .checksumWorkaround }}
+  # Recent boto3 sends integrity checksums that some non-AWS S3 (Scaleway) reject.
+  instanceSidecarConfiguration:
+    env:
+      - { name: AWS_REQUEST_CHECKSUM_CALCULATION, value: when_required }
+      - { name: AWS_RESPONSE_CHECKSUM_VALIDATION, value: when_required }
+  {{- end }}
+---
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
 metadata:
-  name: {{ include "pnex.pgCluster" . }}-daily
+  name: {{ include "pnex.pgCluster" $ }}-daily
   labels:
-    {{- include "pnex.labels" . | nindent 4 }}
+    {{- include "pnex.labels" $ | nindent 4 }}
 spec:
-  schedule: {{ .Values.postgres.backup.schedule | quote }}
+  schedule: {{ .schedule | quote }}
   # A base backup right away: archived WAL is useless until the first one.
   immediate: true
   backupOwnerReference: self
-  method: barmanObjectStore
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
   cluster:
-    name: {{ include "pnex.pgCluster" . }}
+    name: {{ include "pnex.pgCluster" $ }}
 ---
+{{- end }}
 {{- end }}
 # The same extensions on an existing cluster, kept present by the operator
 # (CNPG Database, declarative extensions). `retain`: deleting this object

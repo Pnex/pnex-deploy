@@ -1,6 +1,6 @@
 # pnex
 
-![Version: 0.6.0](https://img.shields.io/badge/Version-0.6.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
+![Version: 0.7.0](https://img.shields.io/badge/Version-0.7.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
 
 PNeX on Kubernetes — API, job worker, Rauthy (OIDC), OpenObserve, Valkey, RustFS and a CloudNativePG database.
 
@@ -41,6 +41,11 @@ postgres:
 | `org_*/`, `stitch_jobs/` | PNeX API and workers | yes |
 | `openobserve/` | OpenObserve | yes (compaction, retention) |
 | `postgres/` | CloudNativePG (barman) | yes (`retentionPolicy`) |
+
+`postgres.backup` needs the [Barman Cloud plugin](https://cloudnative-pg.io/plugin-barman-cloud/)
+installed next to the CloudNativePG operator (chart `cnpg/plugin-barman-cloud`,
+which needs cert-manager): the operator's native `barmanObjectStore` is removed in
+CloudNativePG 1.30.
 
 The key therefore needs read, write and delete on the bucket. To keep a
 stolen application key away from the backups, give `postgres.backup` its own
@@ -197,7 +202,7 @@ Kubernetes: `>=1.27.0-0`
 | pipelineWorker | object | `{"enabled":false,"extraEnv":[],"memoryMb":3072,"replicas":1,"resources":{"limits":{"memory":"4Gi"},"requests":{"cpu":"500m","memory":"4Gi"}},"spillGb":50}` | Runs the SQL transforms of data pipelines. Off by default: without it, a pipeline stays queued and its build ends in `build-timeout`. |
 | pipelineWorker.memoryMb | int | `3072` | Query engine pool: keep it at 75 % of the memory limit. |
 | pipelineWorker.spillGb | int | `50` | Disk for sorts and joins over the pool (node ephemeral storage). |
-| postgres.backup | object | `{"checksumWorkaround":true,"destinationPath":"","enabled":false,"endpointURL":"","existingSecret":"","retentionPolicy":"7d","schedule":"0 0 3 * * *"}` | WAL archiving and daily base backups to S3 (CNPG barmanObjectStore). Restoring is a new cluster bootstrapped from this store, by hand. |
+| postgres.backup | object | `{"checksumWorkaround":true,"destinationPath":"","enabled":false,"endpointURL":"","existingSecret":"","retentionPolicy":"7d","schedule":"0 0 3 * * *"}` | WAL archiving and daily base backups to S3, through the Barman Cloud plugin (https://cloudnative-pg.io/plugin-barman-cloud/), which must be installed next to the operator. Restoring is a new cluster bootstrapped from this store, by hand. |
 | postgres.backup.checksumWorkaround | bool | `true` | Recent boto3 checksums break on some non-AWS S3 (Scaleway): keep true there. |
 | postgres.backup.destinationPath | string | `""` | Default: s3://<s3.bucket>/postgres |
 | postgres.backup.endpointURL | string | `""` | Default: s3.endpoint |

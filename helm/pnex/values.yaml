@@ -392,8 +392,10 @@ postgres:
     # -- 1Gi was OOMKilled at ~80 backends once max_connections went to 200.
     requests: { cpu: 100m, memory: 1Gi }
     limits: { memory: 4Gi }
-  # -- WAL archiving and daily base backups to S3 (CNPG barmanObjectStore).
-  # Restoring is a new cluster bootstrapped from this store, by hand.
+  # -- WAL archiving and daily base backups to S3, through the Barman Cloud
+  # plugin (https://cloudnative-pg.io/plugin-barman-cloud/), which must be
+  # installed next to the operator. Restoring is a new cluster bootstrapped
+  # from this store, by hand.
   backup:
     enabled: false
     # -- Default: s3://<s3.bucket>/postgres

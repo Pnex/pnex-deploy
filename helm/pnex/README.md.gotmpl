@@ -43,6 +43,11 @@ postgres:
 | `openobserve/` | OpenObserve | yes (compaction, retention) |
 | `postgres/` | CloudNativePG (barman) | yes (`retentionPolicy`) |
 
+`postgres.backup` needs the [Barman Cloud plugin](https://cloudnative-pg.io/plugin-barman-cloud/)
+installed next to the CloudNativePG operator (chart `cnpg/plugin-barman-cloud`,
+which needs cert-manager): the operator's native `barmanObjectStore` is removed in
+CloudNativePG 1.30.
+
 The key therefore needs read, write and delete on the bucket. To keep a
 stolen application key away from the backups, give `postgres.backup` its own
 bucket (`destinationPath`) and key (`existingSecret`, keys `ACCESS_KEY_ID`
