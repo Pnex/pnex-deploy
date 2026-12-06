@@ -168,6 +168,8 @@ services:
       TRUSTED_PROXIES: "127.0.0.1/32\n${PNEX_NET_SUBNET:-172.30.66.0/24}"
       COOKIE_MODE: host
       HQL_NODE_ID: 1
+      # Rauthy 0.38 resends its yearly sponsor mail every 10 min when it cannot record it as sent.
+      SPONSOR_EMAIL_REMINDER_DISABLE: "true"
       # WebAuthn forbids IP rp ids: install.sh sets localhost when the
       # domain is an IP (passkeys unavailable, passwords fine).
       RP_ID: ${PNEX_RP_ID:?run install.sh}

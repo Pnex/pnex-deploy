@@ -102,6 +102,8 @@ spec:
             - { name: PEER_IP_HEADER_NAME, value: {{ . | quote }} }
             {{- end }}
             - { name: COOKIE_MODE, value: host }
+            # Rauthy 0.38 resends its yearly sponsor mail every 10 min when it cannot record it as sent.
+            - { name: SPONSOR_EMAIL_REMINDER_DISABLE, value: "true" }
             - { name: HQL_NODE_ID, value: "1" }
             - { name: RP_ID, value: {{ $host | quote }} }
             - { name: RP_ORIGIN, value: "https://{{ $host }}:443" }

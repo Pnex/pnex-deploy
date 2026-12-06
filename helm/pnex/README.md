@@ -1,6 +1,6 @@
 # pnex
 
-![Version: 0.8.1](https://img.shields.io/badge/Version-0.8.1-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
+![Version: 0.8.2](https://img.shields.io/badge/Version-0.8.2-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
 
 PNeX on Kubernetes — API, job worker, Rauthy (OIDC), OpenObserve, Valkey, RustFS and a CloudNativePG database.
 
@@ -167,7 +167,7 @@ Kubernetes: `>=1.27.0-0`
 | api.extraEnv | list | `[]` | Hosted agents (runner chart pnex-runner): the server hands these images to runners; without them builds and sandbox runs cannot start. Pin by digest:   - name: PNEX_SANDBOX_INIT_IMAGE     value: docker.io/shanisma/pnex-sandbox-init@sha256:...   - name: PNEX_IMAGE_BUILDER     value: docker.io/shanisma/pnex-image-builder@sha256:... PNEX_AGENT_GATEWAY_URL only when sandboxes cannot reach the public host. |
 | api.lockServerHost | bool | `true` | Firmware always targets publicHost and users cannot register another PNeX server (PNEX_PROD_HOST): a Kubernetes install is one public server. |
 | api.rateLimit.enabled | bool | `true` |  |
-| api.rateLimit.trustedProxies | string | `""` | CIDRs whose X-Forwarded-For is trusted to find the client IP. Empty = the server default (private ranges: covers the ingress controller). Behind a CDN, append its ranges so the limit applies per real client, not per CDN edge (Cloudflare: https://www.cloudflare.com/ips/). |
+| api.rateLimit.trustedProxies | string | `""` | CIDRs whose X-Forwarded-For is trusted to find the client IP. Empty = the server default (private ranges + 100.64.0.0/10: covers the ingress controller). Behind a CDN, append its ranges so the limit applies per real client, not per CDN edge (Cloudflare: https://www.cloudflare.com/ips/). |
 | api.replicas | int | `1` |  |
 | api.resources | object | `{"limits":{"memory":"3Gi"},"requests":{"cpu":"100m","memory":"256Mi"}}` | Several replicas share the flows (each org runs on exactly one pod) and the HTTP/websocket traffic; size Postgres so that replicas x (dbMaxConnections + 2) stays below postgres max_connections. |
 | api.resources.limits | object | `{"memory":"3Gi"}` | A 400k-row import OOM-killed a 1Gi pod; the peak is ~340 MiB since the import fixes, 3Gi keeps the headroom. |

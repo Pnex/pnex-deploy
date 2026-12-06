@@ -2,7 +2,7 @@ apiVersion: v2
 name: pnex
 description: PNeX on Kubernetes — API, job worker, Rauthy (OIDC), OpenObserve, Valkey, RustFS and a CloudNativePG database.
 type: application
-version: 0.8.1
+version: 0.8.2
 # Image tag of pnex-server-rs / pnex-builder-rs: the PNeX release this chart installs.
 appVersion: "0.3.0-beta.1"
 home: https://pnex.io
