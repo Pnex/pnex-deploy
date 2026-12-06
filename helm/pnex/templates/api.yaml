@@ -41,7 +41,7 @@ spec:
       labels:
         {{- include "pnex.selector" (list $ctx $component) | nindent 8 }}
     spec:
-      {{- include "pnex.podSecurity" $ctx | nindent 6 }}
+      {{- include "pnex.backendPod" $ctx | nindent 6 }}
       {{- with $ctx.Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}

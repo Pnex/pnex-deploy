@@ -76,6 +76,10 @@ secrets:
   # -- GitLab `root` password (`gitlab.enabled`), read on its first boot only.
   # Generated when empty.
   gitlabRootPassword: ""
+  # -- OpenBao static unseal key (`openbao.seal: static`), base64 of 32 bytes
+  # (`openssl rand -base64 32`). Generated when empty; losing it loses the
+  # OpenBao data, so every org secret.
+  openbaoUnsealKey: ""
   # -- Registry password of the user `pnex` (`registry.enabled`). Generated
   # when empty.
   registryPassword: ""
@@ -415,6 +419,32 @@ postgres:
     schedule: "0 0 3 * * *"
     # -- Recent boto3 checksums break on some non-AWS S3 (Scaleway): keep true there.
     checksumWorkaround: true
+
+# ── OpenBao (Transit KEK of the org secrets vault) ──────────────────────
+openbao:
+  # -- Wraps the per-org data keys with the OpenBao Transit key `pnex`
+  # instead of the local keyring (secrets.secretsKeys). Needs a pnex-server
+  # with the OpenBao provider.
+  enabled: false
+  # -- Official image (the Chainguard one is not public).
+  image: ghcr.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9
+  # -- Required when enabled. `static`: auto-unseal with a random key kept in
+  # the chart Secret (all-in-one only, the key sits next to the data). Else a
+  # seal stanza outside the cluster, required for a `critical` deployment,
+  # e.g. `seal "awskms" { ... }` or `seal "pkcs11" { ... }`. Self-init needs
+  # an auto-unseal: manual Shamir unseal is not supported by the chart.
+  # Changing it on an existing volume needs a seal migration.
+  seal: ""
+  # -- Keep passing the local keyring (secrets.secretsKeys), read-only: it
+  # unwraps the data keys not yet rewrapped through Transit. Set false once
+  # /admin/status shows no vault under a local key, or on a fresh install.
+  localKeyring: true
+  persistence:
+    size: 1Gi
+    storageClass: ""
+  resources:
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { memory: 256Mi }
 
 # ── Valkey (presence leases, device bus, live cache — no persistence) ────
 valkey:

@@ -1,6 +1,6 @@
 # pnex
 
-![Version: 0.8.2](https://img.shields.io/badge/Version-0.8.2-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
+![Version: 0.9.0](https://img.shields.io/badge/Version-0.9.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.3.0-beta.1](https://img.shields.io/badge/AppVersion-0.3.0--beta.1-informational?style=flat-square)
 
 PNeX on Kubernetes — API, job worker, Rauthy (OIDC), OpenObserve, Valkey, RustFS and a CloudNativePG database.
 
@@ -75,6 +75,58 @@ and `ACCESS_SECRET_KEY`). With `pipelineWorker.enabled`, set
 The OpenObserve PVC stays: it holds the metadata, which the bucket alone
 cannot rebuild. A restore of Postgres is a new CloudNativePG cluster
 bootstrapped from `postgres/`; back up `secrets.secretsKeys` with it.
+
+## OpenBao (secrets vault KEK)
+
+`openbao.enabled` adds one OpenBao node whose Transit key `pnex` wraps the
+per-org data keys of the secrets vault, instead of the local keyring. It needs
+a pnex-server with the OpenBao provider. On its first start OpenBao configures
+itself: Transit, the key, a policy limited to encrypt/decrypt/rewrap on `pnex`
+and a Kubernetes auth role bound to the `<release>-backend` ServiceAccount of
+the API and worker pods. Then it revokes its root token: none is stored.
+
+`openbao.seal` is required:
+
+- `static`: an all-in-one install. The unseal key is generated into the
+  chart Secret (`openbao-unseal-key`), next to the data, so anyone who can
+  read the namespace's Secrets can unseal. Back it up with the OpenBao volume.
+- A seal stanza outside the cluster (`seal "awskms" {...}`, `seal "pkcs11"
+  {...}`, ...): required for a `critical` deployment, where the KEK must not
+  live in the cluster. Manual Shamir unseal is not supported: self-init needs
+  an auto-unseal.
+
+Moving an existing install from the local keyring to OpenBao:
+
+1. Upgrade with `openbao.enabled=true` and the seal. `openbao.localKeyring`
+   stays `true`: the server still unwraps the old data keys with
+   `secrets.secretsKeys` and wraps new ones through Transit only.
+2. Run the rekey (button in /admin/status, or the `secrets_rekey` task): it
+   rewraps every data key through Transit.
+3. Once /admin/status shows 0 vaults under an older key, upgrade with
+   `openbao.localKeyring=false`. Keep a backup of `secrets.secretsKeys`
+   until your database backups no longer hold the old wraps.
+
+A fresh install can set `openbao.localKeyring=false` from the start.
+
+Changing the seal of an existing volume is an OpenBao seal migration, not a
+values change. Self-init keeps no root token and no recovery key, so a root
+token can never be regenerated. The only admin access is the `pnex-admin`
+role, limited to rotating the Transit key. Whoever can create tokens for
+`<release>-openbao-admin` in the namespace holds it:
+
+```sh
+jwt=$(kubectl -n <ns> create token <release>-openbao-admin --duration 10m)
+bao() { kubectl -n <ns> exec <release>-openbao-0 -- env BAO_ADDR=http://127.0.0.1:8200 BAO_TOKEN="$token" bao "$@"; }
+token=$(bao write -field=token auth/kubernetes/login role=pnex-admin jwt="$jwt")
+bao write -f transit/keys/pnex/rotate
+```
+
+Then run the rekey from /admin/status: it rewraps the data keys under the new
+key version. The role can also raise `min_decryption_version`, and nothing
+else in the key config: export and plaintext backup stay off, as both cannot
+be undone.
+
+Any other change (policy, auth role) needs a new volume.
 
 ## Sign-in providers (SSO)
 
@@ -203,6 +255,15 @@ Kubernetes: `>=1.27.0-0`
 | logLevel | string | `"error"` | Log verbosity of every PNeX / Rauthy / RustFS container. |
 | networkPolicy | object | `{"enabled":true}` | Valkey, OpenObserve and RustFS only accept PNeX pods (needs a CNI that enforces policies: Calico, Cilium...). |
 | ollama | object | `{"enabled":false,"image":"ollama/ollama:0.40.13","keepAlive":"-1","models":["lfm3"],"persistence":{"size":"10Gi","storageClass":""},"resources":{"limits":{"memory":"4Gi"},"requests":{"cpu":"1","memory":"2Gi"}}}` | Service `<release>-ollama:11434`, internal only: declare it in PNeX (AI providers) as kind ollama, address http://<release>-ollama:11434, no key. The models are pulled at start (needs internet egress) onto the volume. Its host is added to PNEX_EGRESS_ALLOW_HOSTS of the API and flow workers; `api.egressDenyCidrs` must not cover the service CIDR. |
+| openbao.enabled | bool | `false` | Wraps the per-org data keys with the OpenBao Transit key `pnex` instead of the local keyring (secrets.secretsKeys). Needs a pnex-server with the OpenBao provider. |
+| openbao.image | string | `"ghcr.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9"` | Official image (the Chainguard one is not public). |
+| openbao.localKeyring | bool | `true` | Keep passing the local keyring (secrets.secretsKeys), read-only: it unwraps the data keys not yet rewrapped through Transit. Set false once /admin/status shows no vault under a local key, or on a fresh install. |
+| openbao.persistence.size | string | `"1Gi"` |  |
+| openbao.persistence.storageClass | string | `""` |  |
+| openbao.resources.limits.memory | string | `"256Mi"` |  |
+| openbao.resources.requests.cpu | string | `"20m"` |  |
+| openbao.resources.requests.memory | string | `"64Mi"` |  |
+| openbao.seal | string | `""` | Required when enabled. `static`: auto-unseal with a random key kept in the chart Secret (all-in-one only, the key sits next to the data). Else a seal stanza outside the cluster, required for a `critical` deployment, e.g. `seal "awskms" { ... }` or `seal "pkcs11" { ... }`. Self-init needs an auto-unseal: manual Shamir unseal is not supported by the chart. Changing it on an existing volume needs a seal migration. |
 | openobserve.diskCacheMaxSize | int | `2048` |  |
 | openobserve.extraEnv | list | `[]` |  |
 | openobserve.image | string | `"openobserve/openobserve:v1.2.0"` |  |
@@ -275,13 +336,14 @@ Kubernetes: `>=1.27.0-0`
 | s3.egress | object | `{"cidrs":["0.0.0.0/0"],"port":443}` | Where the pipeline worker may connect (networkPolicy). |
 | searxng | object | `{"enabled":false,"image":"searxng/searxng:2026.10.19-81371861f","replicas":1,"resources":{"limits":{"memory":"512Mi"},"requests":{"cpu":"50m","memory":"256Mi"}},"settings":{}}` | Service `<release>-searxng:8080`, internal only: declare it in PNeX (web search settings) as kind searxng, address http://<release>-searxng:8080, no key. Its host is added to PNEX_EGRESS_ALLOW_HOSTS of the API and flow workers; `api.egressDenyCidrs` must not cover the service CIDR. |
 | searxng.settings | object | `{}` | Merged over the chart's settings.yml (use_default_settings, JSON format on, limiter off), e.g. { search: { safe_search: 1 } }. |
-| secrets | object | `{"adminPassword":"","browserCdpToken":"","edgeSecret":"","existingSecret":"","flowClusterToken":"","flowRuntimeToken":"","gitlabRootPassword":"","notifyInternalToken":"","o2RootPassword":"","rauthyApiKeySecret":"","rauthyEncKey":"","rauthyEncKeyId":"","rauthySecretApi":"","rauthySecretRaft":"","registryPassword":"","rustfsAccessKey":"","rustfsPipelineAccessKey":"","rustfsPipelineSecretKey":"","rustfsSecretKey":"","searxngSecretKey":"","secretsKeys":"","valkeyPassword":""}` | Keep real values in an encrypted values file (sops), never in plain text in git. Any value left empty is generated once in-cluster and then kept (the Secret is annotated `helm.sh/resource-policy: keep`): upgrades never rotate it. Rauthy's encryption key and raft secret must stay stable for the lifetime of its database. |
+| secrets | object | `{"adminPassword":"","browserCdpToken":"","edgeSecret":"","existingSecret":"","flowClusterToken":"","flowRuntimeToken":"","gitlabRootPassword":"","notifyInternalToken":"","o2RootPassword":"","openbaoUnsealKey":"","rauthyApiKeySecret":"","rauthyEncKey":"","rauthyEncKeyId":"","rauthySecretApi":"","rauthySecretRaft":"","registryPassword":"","rustfsAccessKey":"","rustfsPipelineAccessKey":"","rustfsPipelineSecretKey":"","rustfsSecretKey":"","searxngSecretKey":"","secretsKeys":"","valkeyPassword":""}` | Keep real values in an encrypted values file (sops), never in plain text in git. Any value left empty is generated once in-cluster and then kept (the Secret is annotated `helm.sh/resource-policy: keep`): upgrades never rotate it. Rauthy's encryption key and raft secret must stay stable for the lifetime of its database. |
 | secrets.adminPassword | string | `""` | Rauthy bootstrap admin password: first start only, change it later from the Rauthy account page. |
 | secrets.browserCdpToken | string | `""` | Bearer token of the headless browsers' CDP port (`browsers.*.tokenEnv`), to paste in the PNeX browser endpoint (>= 32 chars). Generated when empty. |
 | secrets.edgeSecret | string | `""` | Shared secret the device edge adds to every request (`X-Pnex-Edge`): the API trusts the edge's TLS and client-certificate headers only with it (>= 16 chars). Generated when empty. |
 | secrets.existingSecret | string | `""` | Use a Secret you manage yourself instead (same keys as the generated `<release>-secrets`, see templates/secrets.yaml); all values below are then ignored. |
 | secrets.flowClusterToken | string | `""` | Shared by every API pod (internal flow-cluster routes, fail-closed). |
 | secrets.gitlabRootPassword | string | `""` | GitLab `root` password (`gitlab.enabled`), read on its first boot only. Generated when empty. |
+| secrets.openbaoUnsealKey | string | `""` | OpenBao static unseal key (`openbao.seal: static`), base64 of 32 bytes (`openssl rand -base64 32`). Generated when empty; losing it loses the OpenBao data, so every org secret. |
 | secrets.rauthyApiKeySecret | string | `""` | Bootstrap API key secret (>= 64 alphanumeric chars), used by the branding job: `Authorization: API-Key pnex-install$<secret>`. |
 | secrets.rauthyEncKeyId | string | `""` | Encryption key: id = alphanumeric, key = base64 of 32 random bytes (`openssl rand -base64 32`). |
 | secrets.registryPassword | string | `""` | Registry password of the user `pnex` (`registry.enabled`). Generated when empty. |

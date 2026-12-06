@@ -23,6 +23,14 @@ PNeX is deploying on https://{{ .Values.publicHost }}/
   Back up the secrets vault keyring with your database backups (org
   secrets cannot be decrypted without it):
     kubectl -n {{ .Release.Namespace }} get secret {{ include "pnex.secretName" . }} -o jsonpath='{.data.secrets-keys}' | base64 -d; echo
+{{- if and .Values.openbao.enabled (eq .Values.openbao.seal "static") }}
+
+  WARNING: openbao.seal=static keeps the OpenBao unseal key in the chart
+  Secret, next to the data: fine for an all-in-one, not for a `critical`
+  deployment (set openbao.seal to a KMS/HSM seal stanza). Back up the key
+  with the OpenBao volume:
+    kubectl -n {{ .Release.Namespace }} get secret {{ include "pnex.secretName" . }} -o jsonpath='{.data.openbao-unseal-key}' | base64 -d; echo
+{{- end }}
 {{- if .Values.smtp.enabled }}
   Outgoing mail: {{ .Values.smtp.host }}:{{ .Values.smtp.port }} as {{ .Values.smtp.username }}
 {{- if and (not .Values.smtp.password) (not .Values.secrets.existingSecret) }}

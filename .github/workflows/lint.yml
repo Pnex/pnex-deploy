@@ -66,3 +66,8 @@ jobs:
           # ...and it must refuse to render without the S3 key.
           ! helm template pnex helm/pnex --set admin.email=admin@example.com \
             --set s3.endpoint=https://s3.example.com --set s3.bucket=pnex >/dev/null 2>&1
+          # OpenBao all-in-one; it must refuse to render without a seal.
+          helm template pnex helm/pnex --set admin.email=admin@example.com \
+            --set openbao.enabled=true --set openbao.seal=static >/dev/null
+          ! helm template pnex helm/pnex --set admin.email=admin@example.com \
+            --set openbao.enabled=true >/dev/null 2>&1

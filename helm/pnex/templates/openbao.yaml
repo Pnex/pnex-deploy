@@ -1,0 +1,242 @@
+{{- if .Values.openbao.enabled }}
+# OpenBao: Transit key `pnex` wraps the per-org data keys of the secrets
+# vault (security.md §9.8). One Raft node. Self-initialization runs on the
+# first start only (empty volume): it mounts Transit, creates the key, writes
+# the backend policy and the Kubernetes auth role, then revokes the root
+# token. No root token or recovery key is kept anywhere.
+{{- $name := printf "%s-openbao" (include "pnex.fullname" .) }}
+{{- $backendSa := printf "%s-backend" (include "pnex.fullname" .) }}
+{{- $static := eq .Values.openbao.seal "static" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "pnex.labels" . | nindent 4 }}
+data:
+  config.hcl: |
+    ui = false
+    listener "tcp" {
+      address = "0.0.0.0:8200"
+      cluster_address = "0.0.0.0:8201"
+      # Plain HTTP: reachable from the PNeX pods only (NetworkPolicy).
+      tls_disable = true
+    }
+    storage "raft" {
+      path = "/openbao/data"
+      node_id = "{{ $name }}-0"
+    }
+    {{- if $static }}
+    # All-in-one only: the unseal key sits in the chart Secret, next to the
+    # data. A `critical` deployment needs a seal outside the cluster.
+    seal "static" {
+      current_key_id = "k1"
+      current_key = "file:///openbao/unseal/key"
+    }
+    {{- else }}
+    {{- .Values.openbao.seal | nindent 4 }}
+    {{- end }}
+    initialize "transit" {
+      request "mount" {
+        operation = "update"
+        path = "sys/mounts/transit"
+        data = { type = "transit" }
+      }
+      request "key" {
+        operation = "update"
+        path = "transit/keys/pnex"
+        data = { type = "aes256-gcm96" }
+      }
+    }
+    initialize "policy" {
+      request "backend" {
+        operation = "update"
+        path = "sys/policies/acl/pnex-backend"
+        data = {
+          policy = <<EOT
+    path "transit/encrypt/pnex" { capabilities = ["update"] }
+    path "transit/decrypt/pnex" { capabilities = ["update"] }
+    path "transit/keys/pnex" { capabilities = ["read"] }
+    EOT
+        }
+      }
+      request "admin" {
+        operation = "update"
+        path = "sys/policies/acl/pnex-admin"
+        data = {
+          policy = <<EOT
+    path "transit/keys/pnex" { capabilities = ["read"] }
+    path "transit/keys/pnex/rotate" { capabilities = ["update"] }
+    # Not `exportable` / `allow_plaintext_backup`: both are irreversible.
+    path "transit/keys/pnex/config" {
+      capabilities = ["update"]
+      allowed_parameters = { "min_decryption_version" = [] }
+    }
+    EOT
+        }
+      }
+    }
+    initialize "auth" {
+      request "mount" {
+        operation = "update"
+        path = "sys/auth/kubernetes"
+        data = { type = "kubernetes" }
+      }
+      # TokenReview with OpenBao's own ServiceAccount token (auth-delegator).
+      request "config" {
+        operation = "update"
+        path = "auth/kubernetes/config"
+        data = { kubernetes_host = "https://kubernetes.default.svc" }
+      }
+      request "role" {
+        operation = "update"
+        path = "auth/kubernetes/role/pnex-backend"
+        data = {
+          bound_service_account_names = ["{{ $backendSa }}"]
+          bound_service_account_namespaces = ["{{ .Release.Namespace }}"]
+          token_policies = ["pnex-backend"]
+          token_ttl = "1h"
+        }
+      }
+      # Key rotation once the root token is gone (no recovery keys either):
+      # `kubectl create token <release>-openbao-admin`, then log in with it.
+      request "admin-role" {
+        operation = "update"
+        path = "auth/kubernetes/role/pnex-admin"
+        data = {
+          bound_service_account_names = ["{{ $name }}-admin"]
+          bound_service_account_namespaces = ["{{ .Release.Namespace }}"]
+          token_policies = ["pnex-admin"]
+          token_ttl = "15m"
+        }
+      }
+    }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "pnex.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $name }}-{{ .Release.Namespace }}-auth-delegator
+  labels:
+    {{- include "pnex.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ .Release.Namespace }}
+---
+# Rotates the Transit key (role pnex-admin). No pod runs with it.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}-admin
+  labels:
+    {{- include "pnex.labels" . | nindent 4 }}
+automountServiceAccountToken: false
+---
+# Identity of the PNeX pods for the Kubernetes auth role. No RBAC rights.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $backendSa }}
+  labels:
+    {{- include "pnex.labels" . | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "pnex.labels" . | nindent 4 }}
+    {{- include "pnex.selector" (list . "openbao") | nindent 4 }}
+spec:
+  replicas: 1
+  serviceName: {{ $name }}
+  selector:
+    matchLabels:
+      {{- include "pnex.selector" (list . "openbao") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "pnex.selector" (list . "openbao") | nindent 8 }}
+      annotations:
+        checksum/config: {{ toJson .Values.openbao.seal | sha256sum }}
+    spec:
+      serviceAccountName: {{ $name }}
+      # The Kubernetes auth method reviews tokens with this one.
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: openbao
+          image: {{ .Values.openbao.image }}
+          # Bypass the image entrypoint (chown, dev mode defaults).
+          command: ["bao", "server", "-config=/openbao/config/config.hcl"]
+          {{- include "pnex.containerSecurity" . | nindent 10 }}
+          env:
+            - name: POD_IP
+              valueFrom:
+                fieldRef: { fieldPath: status.podIP }
+            - { name: BAO_API_ADDR, value: "http://{{ $name }}:8200" }
+            - { name: BAO_CLUSTER_ADDR, value: "http://$(POD_IP):8201" }
+            - { name: BAO_LOG_LEVEL, value: {{ .Values.logLevel | quote }} }
+          ports:
+            - { name: http, containerPort: 8200 }
+            - { name: cluster, containerPort: 8201 }
+          # 200 once initialized and unsealed.
+          readinessProbe:
+            httpGet: { path: /v1/sys/health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            {{- toYaml .Values.openbao.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /openbao/data }
+            - { name: config, mountPath: /openbao/config, readOnly: true }
+            {{- if $static }}
+            - { name: unseal, mountPath: /openbao/unseal, readOnly: true }
+            {{- end }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $name }}
+        {{- if $static }}
+        - name: unseal
+          secret:
+            secretName: {{ include "pnex.secretName" . }}
+            items:
+              - { key: openbao-unseal-key, path: key }
+        {{- end }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        {{- include "pnex.persistence" .Values.openbao.persistence | nindent 8 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "pnex.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "pnex.selector" (list . "openbao") | nindent 4 }}
+  ports:
+    - { name: http, port: 8200, targetPort: http }
+{{- end }}

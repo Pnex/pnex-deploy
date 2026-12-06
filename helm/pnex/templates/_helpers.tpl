@@ -80,11 +80,25 @@ app.kubernetes.io/instance: {{ $ctx.Release.Name }}
 - name: PNEX_FLOW_RUNTIME_TOKEN
   valueFrom:
     secretKeyRef: { name: {{ $secret }}, key: flow-runtime-token }
+{{- if or (not .Values.openbao.enabled) .Values.openbao.localKeyring }}
 # Org secrets vault keyring (`k1:<base64>`): the server refuses to start
-# without it, and losing it makes every org secret unreadable.
+# without it, and losing it makes every org secret unreadable. With OpenBao
+# it only unwraps data keys not yet migrated.
 - name: PNEX_SECRETS_KEYS
   valueFrom:
     secretKeyRef: { name: {{ $secret }}, key: secrets-keys }
+{{- end }}
+{{- if .Values.openbao.enabled }}
+# Data keys wrapped by OpenBao Transit instead of the local keyring.
+- name: PNEX_SECRETS_KEK
+  value: openbao
+- name: PNEX_OPENBAO_ADDR
+  value: http://{{ $fullname }}-openbao:8200
+- name: PNEX_OPENBAO_AUTH
+  value: kubernetes
+- name: PNEX_OPENBAO_ROLE
+  value: pnex-backend
+{{- end }}
 # Rate limiting of unauthenticated routes. The client IP is read from
 # X-Forwarded-For only behind a trusted proxy (empty = private ranges,
 # which covers the ingress controller).
@@ -183,6 +197,17 @@ storageClassName: {{ . }}
 resources:
   requests:
     storage: {{ .size }}
+{{- end -}}
+
+{{/* Pod settings of the PNeX server and builder: with OpenBao they log in
+     through Kubernetes auth with their ServiceAccount token. */}}
+{{- define "pnex.backendPod" -}}
+{{- if .Values.openbao.enabled -}}
+serviceAccountName: {{ include "pnex.fullname" . }}-backend
+automountServiceAccountToken: true
+{{- else -}}
+{{- include "pnex.podSecurity" . -}}
+{{- end -}}
 {{- end -}}
 
 {{/* Pod-level hardening shared by every workload. */}}

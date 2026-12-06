@@ -11,6 +11,9 @@
 {{- if .Values.searxng.enabled }}
 {{- $stores = append $stores (list "searxng" "http" (list "api" "flow-worker")) }}
 {{- end }}
+{{- if .Values.openbao.enabled }}
+{{- $stores = append $stores (list "openbao" "http" (list "api" "flow-worker" "worker")) }}
+{{- end }}
 {{- if .Values.ollama.enabled }}
 {{- $stores = append $stores (list "ollama" "http" (list "api" "flow-worker")) }}
 {{- end }}

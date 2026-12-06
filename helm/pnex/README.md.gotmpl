@@ -77,6 +77,58 @@ The OpenObserve PVC stays: it holds the metadata, which the bucket alone
 cannot rebuild. A restore of Postgres is a new CloudNativePG cluster
 bootstrapped from `postgres/`; back up `secrets.secretsKeys` with it.
 
+## OpenBao (secrets vault KEK)
+
+`openbao.enabled` adds one OpenBao node whose Transit key `pnex` wraps the
+per-org data keys of the secrets vault, instead of the local keyring. It needs
+a pnex-server with the OpenBao provider. On its first start OpenBao configures
+itself: Transit, the key, a policy limited to encrypt/decrypt/rewrap on `pnex`
+and a Kubernetes auth role bound to the `<release>-backend` ServiceAccount of
+the API and worker pods. Then it revokes its root token: none is stored.
+
+`openbao.seal` is required:
+
+- `static`: an all-in-one install. The unseal key is generated into the
+  chart Secret (`openbao-unseal-key`), next to the data, so anyone who can
+  read the namespace's Secrets can unseal. Back it up with the OpenBao volume.
+- A seal stanza outside the cluster (`seal "awskms" {...}`, `seal "pkcs11"
+  {...}`, ...): required for a `critical` deployment, where the KEK must not
+  live in the cluster. Manual Shamir unseal is not supported: self-init needs
+  an auto-unseal.
+
+Moving an existing install from the local keyring to OpenBao:
+
+1. Upgrade with `openbao.enabled=true` and the seal. `openbao.localKeyring`
+   stays `true`: the server still unwraps the old data keys with
+   `secrets.secretsKeys` and wraps new ones through Transit only.
+2. Run the rekey (button in /admin/status, or the `secrets_rekey` task): it
+   rewraps every data key through Transit.
+3. Once /admin/status shows 0 vaults under an older key, upgrade with
+   `openbao.localKeyring=false`. Keep a backup of `secrets.secretsKeys`
+   until your database backups no longer hold the old wraps.
+
+A fresh install can set `openbao.localKeyring=false` from the start.
+
+Changing the seal of an existing volume is an OpenBao seal migration, not a
+values change. Self-init keeps no root token and no recovery key, so a root
+token can never be regenerated. The only admin access is the `pnex-admin`
+role, limited to rotating the Transit key. Whoever can create tokens for
+`<release>-openbao-admin` in the namespace holds it:
+
+```sh
+jwt=$(kubectl -n <ns> create token <release>-openbao-admin --duration 10m)
+bao() { kubectl -n <ns> exec <release>-openbao-0 -- env BAO_ADDR=http://127.0.0.1:8200 BAO_TOKEN="$token" bao "$@"; }
+token=$(bao write -field=token auth/kubernetes/login role=pnex-admin jwt="$jwt")
+bao write -f transit/keys/pnex/rotate
+```
+
+Then run the rekey from /admin/status: it rewraps the data keys under the new
+key version. The role can also raise `min_decryption_version`, and nothing
+else in the key config: export and plaintext backup stay off, as both cannot
+be undone.
+
+Any other change (policy, auth role) needs a new volume.
+
 ## Sign-in providers (SSO)
 
 `rauthy.providers` adds "Sign in with …" buttons to the login page. A

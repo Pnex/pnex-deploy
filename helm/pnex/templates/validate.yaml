@@ -10,6 +10,9 @@
 {{- fail "s3.endpoint with pipelineWorker.enabled needs secrets.rustfsPipelineAccessKey and secrets.rustfsPipelineSecretKey (a key limited to org_*/datasets/ and org_*/pipeline-steps/, or the main one)" }}
 {{- end }}
 {{- end }}
+{{- if and .Values.openbao.enabled (not .Values.openbao.seal) }}
+{{- fail "openbao.enabled needs openbao.seal: `static` (all-in-one, unseal key in the chart Secret) or a seal stanza outside the cluster (KMS/HSM)" }}
+{{- end }}
 {{- if and .Values.openobserve.s3.enabled (not .Values.s3.endpoint) }}
 {{- fail "openobserve.s3.enabled needs s3.endpoint" }}
 {{- end }}
