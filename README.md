@@ -31,8 +31,8 @@ curl -fsSL https://raw.githubusercontent.com/Pnex/pnex-deploy/main/install.sh \
 
 Then open `https://<hostname>.local/` (name the server `pnex` and it is
 `https://pnex.local/`) and trust the server's certificate authority once per
-device (see [Trusting the local CA](#trusting-the-local-ca)). Below 6 GB of
-RAM, the `small` profile (small Postgres buffers, capped OpenObserve caches,
+device (see [Trusting the local CA](#trusting-the-local-ca)). With 8 GB of
+RAM or less, the `small` profile (small Postgres buffers, capped OpenObserve caches,
 one stitching job) is picked automatically.
 
 On a public VM **without a domain name**, a [sslip.io name](#names-and-tls)
@@ -134,7 +134,7 @@ beta whose schema was recut is refused: start from a fresh one.
 | `--ip ADDR` | default-route IPv4 | Address embedded in a `sslip` / `nip` name (e.g. the public IP of a VM behind NAT). |
 | `--tls local\|cloud` | `local` | `local`: a private CA generated on the server. `cloud`: Let's Encrypt (needs a public DNS name and ports 80/443 open to the internet). |
 | `--acme-email EMAIL` | | Let's Encrypt account (cloud mode). `--acme-staging` for tests. |
-| `--profile small\|server` | auto | `small`: memory-tuned (small Postgres buffers, capped OpenObserve caches, one stitching job). Auto = `small` below 6 GB RAM. |
+| `--profile small\|server` | auto | `small`: memory-tuned (small Postgres buffers, capped OpenObserve caches, one stitching job). Auto = `small` with 8 GB RAM or less. |
 | `--storage fs\|s3` | `fs` | `fs`: firmware artefacts in Postgres, media on a Docker volume. `s3`: adds RustFS (S3-compatible) for both. Chosen once. |
 | `--smtp-url HOST`, `--smtp-port`, `--smtp-user`, `--smtp-password`, `--smtp-from` | | Optional outgoing mail. Without SMTP, self-registration and password-reset mails are disabled; the admin creates users in the Rauthy admin UI. |
 | `--tag TAG` | `VERSION` file (`latest`) | Image tag of `pnex-server-rs` / `pnex-builder-rs`. `latest` follows the last green `main`; pin `main-<sha>` for reproducible installs. |

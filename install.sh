@@ -58,7 +58,7 @@ Network / TLS
   --https-port N            Published HTTPS port (default 443).
 
 Sizing / storage
-  --profile small|server    small: memory-tuned for a host under 6 GB of RAM.
+  --profile small|server    small: memory-tuned for a host with 8 GB of RAM or less.
                             server: defaults. Default: auto-detected.
   --storage fs|s3           fs (default): firmware in Postgres, media on a volume.
                             s3: adds RustFS (S3-compatible) for firmware + media.
@@ -366,7 +366,7 @@ resolve_settings() {
 
     # Profile.
     local auto_profile=server
-    if (($(mem_total_mb) < 6000)); then auto_profile=small; fi
+    if (($(mem_total_mb) <= 8192)); then auto_profile=small; fi
     PROFILE=$(pick "$F_PROFILE" "$(old PNEX_PROFILE)" "$auto_profile")
     # Installs made before the rename keep their tuning on upgrade.
     [[ $PROFILE == raspi ]] && PROFILE=small
