@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PNeX installer — production install / upgrade on a single Debian-family
-# host (Raspberry Pi OS, Debian, Ubuntu; amd64 or arm64).
+# 64-bit Linux host (Debian, Ubuntu; amd64 or arm64).
 #
 #   curl -fsSL https://raw.githubusercontent.com/Pnex/pnex-deploy/main/install.sh \
 #     | sudo bash -s -- --admin-user admin@acme.io
@@ -58,7 +58,7 @@ Network / TLS
   --https-port N            Published HTTPS port (default 443).
 
 Sizing / storage
-  --profile raspi|server    raspi: memory-tuned for a 4-8 GB Raspberry Pi.
+  --profile small|server    small: memory-tuned for a host under 6 GB of RAM.
                             server: defaults. Default: auto-detected.
   --storage fs|s3           fs (default): firmware in Postgres, media on a volume.
                             s3: adds RustFS (S3-compatible) for firmware + media.
@@ -191,10 +191,6 @@ detect_arch() {
         aarch64 | arm64) echo arm64 ;;
         *) echo "unsupported:$(uname -m)" ;;
     esac
-}
-
-is_raspberry_pi() {
-    grep -qi 'raspberry pi' /proc/device-tree/model 2>/dev/null
 }
 
 mem_total_mb() {
@@ -370,9 +366,11 @@ resolve_settings() {
 
     # Profile.
     local auto_profile=server
-    if is_raspberry_pi || (($(mem_total_mb) < 6000)); then auto_profile=raspi; fi
+    if (($(mem_total_mb) < 6000)); then auto_profile=small; fi
     PROFILE=$(pick "$F_PROFILE" "$(old PNEX_PROFILE)" "$auto_profile")
-    [[ $PROFILE == raspi || $PROFILE == server ]] || die "--profile must be raspi or server"
+    # Installs made before the rename keep their tuning on upgrade.
+    [[ $PROFILE == raspi ]] && PROFILE=small
+    [[ $PROFILE == small || $PROFILE == server ]] || die "--profile must be small or server"
 
     # Storage (sticky: no migration between backends).
     STORAGE=$(pick "$F_STORAGE" "$(old PNEX_STORAGE)" fs)
@@ -410,10 +408,6 @@ resolve_settings() {
     fi
     info "origin https://$PUBLIC_HOST (install dir $PNEX_HOME)"
     if ((FIRST_INSTALL)); then info "first install"; else info "existing install found: upgrade (secrets kept)"; fi
-    if [[ $(getconf PAGESIZE 2>/dev/null || echo 4096) -gt 4096 ]]; then
-        warn "kernel page size is $(getconf PAGESIZE) bytes (Raspberry Pi 5 default kernel)."
-        warn "Some images (jemalloc) crash with it: add 'kernel=kernel8.img' to /boot/firmware/config.txt and reboot."
-    fi
 }
 
 apt_ensure() { # packages...
@@ -493,7 +487,7 @@ install_docker() {
 }
 
 # Host-wide log hygiene: Docker defaults for containers started outside
-# the compose project, journald cap on the raspi profile, SD card warning.
+# the compose project, journald cap on the small profile, SD card warning.
 configure_host_logging() {
     step "Logs"
     local size=20m files=3
@@ -525,9 +519,9 @@ configure_host_logging() {
         systemctl restart docker
         ok "Docker default log driver: local ($size x $files per container)"
     fi
-    if [[ $PROFILE == raspi ]] && [[ -d /etc/systemd ]]; then
+    if [[ $PROFILE == small ]] && [[ -d /etc/systemd ]]; then
         local jconf=/etc/systemd/journald.conf.d/pnex.conf
-        local want=$'# Written by PNeX install.sh (raspi profile): bounded system journal.\n[Journal]\nSystemMaxUse=100M\nRuntimeMaxUse=50M\n'
+        local want=$'# Written by PNeX install.sh (small profile): bounded system journal.\n[Journal]\nSystemMaxUse=100M\nRuntimeMaxUse=50M\n'
         if [[ $(cat "$jconf" 2>/dev/null) != "${want%$'\n'}" ]]; then
             mkdir -p "$(dirname "$jconf")"
             printf '%s' "$want" >"$jconf"
@@ -535,14 +529,14 @@ configure_host_logging() {
         fi
         ok "journald capped at 100M"
     fi
-    # Postgres and OpenObserve write far more than logs: on a Pi, Docker's
-    # data should live on an SSD, not on the SD card.
+    # Postgres and OpenObserve write far more than logs: Docker's data
+    # should live on an SSD, not on an SD card.
     local root src
     root=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)
     src=$(df --output=source "$root" 2>/dev/null | tail -1)
     if [[ $src == /dev/mmcblk* ]]; then
         warn "Docker data ($root) is on the SD card ($src): database and telemetry writes will wear it out."
-        warn "Recommended: move $root to a USB SSD (see README, 'Storage on a Raspberry Pi')."
+        warn "Recommended: move $root to an SSD."
     fi
 }
 
@@ -636,7 +630,7 @@ resolve_tag() {
 }
 
 profile_tuning() {
-    if [[ $PROFILE == raspi ]]; then
+    if [[ $PROFILE == small ]]; then
         cat <<'EOF'
 PG_SHARED_BUFFERS='64MB'
 PG_EFFECTIVE_CACHE_SIZE='256MB'
@@ -869,7 +863,7 @@ start_stack() {
     if ((NO_PULL)); then
         info "--no-pull: using local images"
     else
-        info "pulling images (first run on a Pi can take a while)"
+        info "pulling images (the first run can take a while)"
         compose pull --quiet ||
             die "image pull failed (tag '$TAG' published for $ARCH? check: docker manifest inspect $REGISTRY/pnex-server-rs:$TAG)"
     fi

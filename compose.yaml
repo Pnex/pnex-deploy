@@ -1,5 +1,5 @@
-# PNeX production stack — single host (Raspberry Pi 4/5 or any Debian/Ubuntu
-# box, amd64 or arm64).
+# PNeX production stack — single host (any 64-bit Debian/Ubuntu server or
+# VM, amd64 or arm64).
 #
 # Do not run this file by hand on a fresh machine: `install.sh` generates
 # the `.env` it reads (secrets, domain, profile) and the Rauthy / PKI state
@@ -17,7 +17,7 @@ name: pnex
 x-logging: &logging
   # Bounded logs: protects the SD card and the disk. The `local` driver
   # compresses rotated files (`docker logs` works as usual). The cap applies
-  # PER CONTAINER; sizes come from the install profile (raspi: 20m x 3,
+  # PER CONTAINER; sizes come from the install profile (small: 20m x 3,
   # server: 50m x 5).
   driver: local
   options:
@@ -97,7 +97,7 @@ services:
       POSTGRES_USER: pnex
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run install.sh}
       POSTGRES_DB: pnex
-    # Memory knobs come from the install profile (raspi | server).
+    # Memory knobs come from the install profile (small | server).
     command:
       - postgres
       - -c

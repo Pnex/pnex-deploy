@@ -4,7 +4,6 @@ Pick the installation that matches your hardware:
 
 | | Target | How |
 |---|---|---|
-| 🍓 | [Raspberry Pi](#raspberry-pi) (4 or 5, 64-bit OS) | one-line installer, `raspi` profile |
 | 🖥️ | [Linux server or VM](#linux-server-or-vm) (Debian / Ubuntu, amd64 or arm64) | one-line installer |
 | 🪟 | [Windows (WSL 2)](#windows-wsl-2) | the same installer inside WSL 2 |
 | ☸️ | [Kubernetes](#kubernetes-helm) | Helm chart (`helm/pnex`) |
@@ -19,24 +18,22 @@ To install a given release instead of the last green `main`, add
 release on upgrades; `pnexctl upgrade --version …` moves to another one,
 `--version latest` back to `main`.
 
-### Raspberry Pi
+### Linux server or VM
+
+On Debian 12/13 or Ubuntu 22.04+, 64-bit (bare metal, Proxmox, VirtualBox,
+any cloud VM). Docker Engine and the compose plugin are installed when
+missing.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Pnex/pnex-deploy/main/install.sh \
   | sudo bash -s -- --admin-user admin@acme.io --admin-password 'choose-a-strong-one'
 ```
 
-Then open `https://<hostname>.local/` (name the Pi `pnex` and it is
+Then open `https://<hostname>.local/` (name the server `pnex` and it is
 `https://pnex.local/`) and trust the server's certificate authority once per
-device (see [Trusting the local CA](#trusting-the-local-ca)). The `raspi`
-profile (small Postgres buffers, capped OpenObserve caches, one stitching
-job) is picked automatically. Prefer an SSD to the SD card.
-
-### Linux server or VM
-
-The same command on Debian 12/13 or Ubuntu 22.04+ (bare metal, Proxmox,
-VirtualBox, any cloud VM). Docker Engine and the compose plugin are
-installed when missing.
+device (see [Trusting the local CA](#trusting-the-local-ca)). Below 6 GB of
+RAM, the `small` profile (small Postgres buffers, capped OpenObserve caches,
+one stitching job) is picked automatically.
 
 On a public VM **without a domain name**, a [sslip.io name](#names-and-tls)
 built from the VM's public IP gets a Let's Encrypt certificate for the web
@@ -57,8 +54,7 @@ curl -fsSL https://raw.githubusercontent.com/Pnex/pnex-deploy/main/install.sh \
       --admin-user admin@example.com
 ```
 
-On a LAN, the default `<hostname>.local` name and the local CA apply, as on
-a Raspberry Pi.
+On a LAN, the default `<hostname>.local` name and the local CA apply.
 
 ### Windows (WSL 2)
 
@@ -93,8 +89,8 @@ the LAN reach the server.
      | sudo bash -s -- --admin-user admin@acme.io
    ```
 
-Keep the PC awake while devices are connected; a Raspberry Pi or a small
-Linux box suits a permanent installation better.
+Keep the PC awake while devices are connected; a Linux server or VM suits a
+permanent installation better.
 
 ### Kubernetes (Helm)
 
@@ -111,18 +107,19 @@ Details, scaling and upgrades: [helm/README.md](helm/README.md).
 
 | | Minimum | Recommended |
 |---|---|---|
-| Board / CPU | Raspberry Pi 4 (4 GB), any amd64/arm64 | Raspberry Pi 5 (8 GB) or a small x86 box |
-| OS | Raspberry Pi OS Lite 64-bit (bookworm/trixie), Debian 12/13, Ubuntu 22.04+ | Debian 13 / Pi OS trixie |
-| Disk | 16 GB free (the firmware builder image alone is ~8 GB; the installer refuses to start below that, `--force` to override) | 30 GB+, an **SSD** (USB 3 or NVMe) rather than the SD card |
+| CPU | 4 vCPU, arm64 or amd64 | 8 vCPU |
+| RAM | 8 GB | 16 GB |
+| OS | Debian 12/13, Ubuntu 22.04+ (64-bit) | Debian 13 |
+| Disk | 40 GB **SSD** (the firmware builder image alone is ~8 GB; the installer refuses to start with less than 16 GB free, `--force` to override) | 40 GB+ **SSD** |
 | Network | LAN with mDNS, a DNS name, or a public IP (sslip.io); ports 80, 443 and **4443** (devices) reachable | a DHCP reservation for the server |
 
-32-bit Raspberry Pi OS is **not** supported (images are `linux/amd64` and
+32-bit systems are **not** supported (images are `linux/amd64` and
 `linux/arm64` only). Docker Engine and the compose plugin are installed
 automatically when missing.
 
 **Database: PostgreSQL only.** PNeX runs on PostgreSQL and nothing else (SQLite
 was dropped before 0.1.0). The stack ships it (`postgres:18-alpine`, data in the
-`pgdata` volume, never published on the network); the `raspi` profile shrinks its
+`pgdata` volume, never published on the network); the `small` profile shrinks its
 buffers. It also holds the job queue and, with `--storage fs`, the firmware
 artefacts. The server migrates the schema at start; a database from an older
 beta whose schema was recut is refused: start from a fresh one.
@@ -137,7 +134,7 @@ beta whose schema was recut is refused: start from a fresh one.
 | `--ip ADDR` | default-route IPv4 | Address embedded in a `sslip` / `nip` name (e.g. the public IP of a VM behind NAT). |
 | `--tls local\|cloud` | `local` | `local`: a private CA generated on the server. `cloud`: Let's Encrypt (needs a public DNS name and ports 80/443 open to the internet). |
 | `--acme-email EMAIL` | | Let's Encrypt account (cloud mode). `--acme-staging` for tests. |
-| `--profile raspi\|server` | auto | `raspi`: memory-tuned (small Postgres buffers, capped OpenObserve caches, one stitching job). Auto = `raspi` on a Pi or below 6 GB RAM. |
+| `--profile small\|server` | auto | `small`: memory-tuned (small Postgres buffers, capped OpenObserve caches, one stitching job). Auto = `small` below 6 GB RAM. |
 | `--storage fs\|s3` | `fs` | `fs`: firmware artefacts in Postgres, media on a Docker volume. `s3`: adds RustFS (S3-compatible) for both. Chosen once. |
 | `--smtp-url HOST`, `--smtp-port`, `--smtp-user`, `--smtp-password`, `--smtp-from` | | Optional outgoing mail. Without SMTP, self-registration and password-reset mails are disabled; the admin creates users in the Rauthy admin UI. |
 | `--tag TAG` | `VERSION` file (`latest`) | Image tag of `pnex-server-rs` / `pnex-builder-rs`. `latest` follows the last green `main`; pin `main-<sha>` for reproducible installs. |
@@ -158,7 +155,7 @@ server, and the certificate must carry it. Four ways to get one:
 
 | `--domain` | Name | Resolution | TLS | When |
 |---|---|---|---|---|
-| *(default)* | `<hostname>.local` | mDNS on the LAN (avahi) | local CA | Raspberry Pi / Linux on a home or lab LAN |
+| *(default)* | `<hostname>.local` | mDNS on the LAN (avahi) | local CA | Linux on a home or lab LAN |
 | `sslip` or `nip` | `pnex-203-0-113-7.sslip.io` | public wildcard DNS, answers with the IP embedded in the name | Let's Encrypt (`--tls cloud`) | **public VM without a domain name**: a trusted certificate with no DNS to manage |
 | `pnex.example.com` | your DNS record | your DNS | Let's Encrypt (`--tls cloud`) or local CA | production, public access |
 | `192.168.1.20` | bare IP | none | local CA | last resort: passkeys unavailable (WebAuthn refuses IPs) |
@@ -267,7 +264,7 @@ from 0.37. An install still on Rauthy 0.36 must start 0.37.2 once before
 
 ### Logs
 
-Logging is kept small on purpose, to limit SD card wear:
+Logging is kept small on purpose, to limit disk wear:
 
 - **Errors only by default.** PNeX (server, flow runtime, worker), Rauthy,
   OpenObserve and RustFS run at `error`. Postgres logs errors only (no
@@ -277,11 +274,11 @@ Logging is kept small on purpose, to limit SD card wear:
   for PNeX, Rauthy, OpenObserve and RustFS and recreates those containers.
   Go back with `sudo pnexctl log-level error`. The setting survives upgrades.
 - **Bounded size.** Docker's `local` driver compresses rotated files. The cap
-  is **per container**: 20 MB × 3 files on `raspi`, 50 MB × 5 on `server`
+  is **per container**: 20 MB × 3 files on `small`, 50 MB × 5 on `server`
   (`LOG_MAX_SIZE` / `LOG_MAX_FILE` overrides in `.env`). The same limits are
   set as Docker's defaults in `/etc/docker/daemon.json` (merged, never
   overwritten; an existing `log-driver` is left alone).
-- **System journal.** On `raspi`, journald is capped at 100 MB
+- **System journal.** On `small`, journald is capped at 100 MB
   (`/etc/systemd/journald.conf.d/pnex.conf`).
 
 ### Secrets vault key
@@ -302,7 +299,7 @@ old key once the page reports no secret left under it.
 
 **Backups**: `config.tar.gz` contains the local CA **private key** — firmware
 flashed on your devices pins that CA, so losing it means re-flashing every
-device. Keep backups off the Pi.
+device. Keep backups off the server.
 
 ## Trusting the local CA
 
@@ -363,12 +360,8 @@ has no Web Serial). On Ubuntu run `client/setup-ubuntu.sh` once (above); it:
 - **SD card wear** — PNeX limits writes (no Valkey persistence, error-only
   and capped logs, fewer Postgres checkpoints), but the database and the
   telemetry are written continuously: these, not the logs, wear the card.
-  The installer warns when Docker's data sits on the SD card. Prefer booting
-  the Pi from a USB SSD. At the very least, use a high-endurance card and
-  take regular `pnexctl backup`s.
-- **A container crash-loops on a Raspberry Pi 5 with "Unsupported system page
-  size"** — the Pi 5 kernel uses 16 KB pages; add `kernel=kernel8.img` to
-  `/boot/firmware/config.txt` and reboot.
+  The installer warns when Docker's data sits on an SD card. Move it to an
+  SSD and take regular `pnexctl backup`s.
 - **Image pull fails** — check the tag exists for your architecture:
   `docker manifest inspect docker.io/shanisma/pnex-server-rs:<tag>`.
 - **Logs** — `sudo pnexctl logs nginx rauthy pnex-server`.
@@ -391,9 +384,8 @@ helm/pnex/              Kubernetes chart (see helm/README.md)
 ```
 
 Development and testing happen in the main PNeX repository, which contains a
-QEMU/cloud-init virtual-machine harness (`deploy/vm/`) that simulates a
-Raspberry Pi and runs this installer from a local checkout before anything is
-pushed here.
+QEMU/cloud-init virtual-machine harness (`deploy/vm/`) that runs this
+installer from a local checkout before anything is pushed here.
 
 ## License
 
