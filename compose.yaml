@@ -203,6 +203,8 @@ services:
       RUST_LOG: ${LOG_LEVEL:-error}
       ZO_TELEMETRY: "false"
       ZO_USAGE_REPORTING_ENABLED: "false"
+      # Hours. The default (5) rejects the points sent again after a longer outage.
+      ZO_INGEST_ALLOWED_UPTO: "168"
       # Sizes in MB.
       ZO_MEMORY_CACHE_MAX_SIZE: ${ZO_MEMORY_CACHE_MAX_SIZE:-1024}
       ZO_MEMORY_CACHE_DATAFUSION_MAX_SIZE: ${ZO_MEMORY_CACHE_DATAFUSION_MAX_SIZE:-1024}

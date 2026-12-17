@@ -193,7 +193,9 @@ flowWorker:
   terminationGracePeriodSeconds: 300
   resources:
     requests: { cpu: 100m, memory: 256Mi }
-    limits: { memory: 1Gi }
+    # -- Each flow runs in its own process, about 4.3 MB for a small one: 4Gi
+    # holds about 800 small flows.
+    limits: { memory: 4Gi }
 
 # ── Custom firmware IDE (user C++ compiled by the worker) ───────────────
 # -- Off by default. The builder image ships no bubblewrap: `sandbox: none`

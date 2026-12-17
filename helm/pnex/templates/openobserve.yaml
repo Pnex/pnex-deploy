@@ -35,6 +35,8 @@ spec:
             - { name: RUST_LOG, value: {{ .Values.logLevel | quote }} }
             - { name: ZO_TELEMETRY, value: "false" }
             - { name: ZO_USAGE_REPORTING_ENABLED, value: "false" }
+            # Hours. The default (5) rejects the points sent again after a longer outage.
+            - { name: ZO_INGEST_ALLOWED_UPTO, value: "168" }
             - { name: ZO_MEMORY_CACHE_MAX_SIZE, value: {{ $o2.memoryCacheMaxSize | quote }} }
             - { name: ZO_MEMORY_CACHE_DATAFUSION_MAX_SIZE, value: {{ $o2.memoryCacheDatafusionMaxSize | quote }} }
             - { name: ZO_MEM_TABLE_MAX_SIZE, value: {{ $o2.memTableMaxSize | quote }} }
