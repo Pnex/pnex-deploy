@@ -36,7 +36,7 @@ server {
         return 200 "ok\n";
     }
 
-    location ~ ^/ws/(device|camera)$ {
+    location ~ ^/ws/(device|camera|media)$ {
         # Reconnects of a fleet would flood the log at error level.
         error_log /dev/stderr crit;
         proxy_pass http://{{ include "pnex.fullname" . }}-api:5150;
