@@ -343,6 +343,9 @@ services:
     # Clean shutdown drains the flow runtime, flushes the last telemetry
     # batch to OpenObserve and releases singleton leases (~30 s worst case).
     stop_grace_period: 45s
+    # One process per flow: a flow may take half of it, and near the limit the
+    # runtime stops the biggest flow. Without a limit, neither rule applies.
+    mem_limit: ${PNEX_SERVER_MEM_LIMIT:-4g}
     depends_on:
       postgres:
         condition: service_healthy
