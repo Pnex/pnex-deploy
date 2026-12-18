@@ -870,6 +870,8 @@ start_stack() {
             die "image pull failed (tag '$TAG' published for $ARCH? check: docker manifest inspect $REGISTRY/pnex-server-rs:$TAG)"
     fi
     compose up -d --remove-orphans --quiet-pull
+    # `up` keeps a running nginx whose mounted configuration changed.
+    compose restart nginx
     ok "stack started"
 }
 
