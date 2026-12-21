@@ -1,0 +1,104 @@
+{{- if not .Values.artifact }}{{ fail "artifact is required" }}{{ end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels: { app: {{ .Release.Name }} }
+spec:
+  replicas: {{ .Values.replicas }}
+  # A new pod is ready before an old pod stops.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  # The default (600 s) is shorter than the load of a large Artifact.
+  progressDeadlineSeconds: {{ add .Values.startupSeconds 300 }}
+  selector:
+    matchLabels: { app: {{ .Release.Name }} }
+  template:
+    metadata:
+      labels: { app: {{ .Release.Name }} }
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: geo
+          image: {{ include "pnex-geo.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - { name: PNEX_GEO_ARTIFACT, value: {{ .Values.artifact | quote }} }
+            - { name: PNEX_GEO_ARTIFACT_POLL, value: {{ .Values.artifactPoll | toString | quote }} }
+            - { name: PNEX_GEO_CACHE_DIR, value: /var/cache/geo }
+            {{- with .Values.clientHeader }}
+            - { name: PNEX_GEO_CLIENT_HEADER, value: {{ . | quote }} }
+            {{- end }}
+            - { name: AWS_REGION, value: {{ .Values.s3.region | quote }} }
+            {{- with .Values.s3.endpoint }}
+            - { name: AWS_ENDPOINT_URL, value: {{ . | quote }} }
+            {{- end }}
+            {{- if .Values.s3.allowHttp }}
+            - { name: AWS_ALLOW_HTTP, value: "true" }
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- with .Values.s3.existingSecret }}
+          envFrom:
+            - secretRef: { name: {{ . }} }
+          {{- end }}
+          ports:
+            - { name: http, containerPort: 4001 }
+          # The port opens after the load: the other probes wait for this one.
+          startupProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 5
+            failureThreshold: {{ div .Values.startupSeconds 5 }}
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 5
+          {{- if semverCompare ">=1.30.0-0" .Capabilities.KubeVersion.Version }}
+          # The Service needs a moment to remove the pod. The image has no shell.
+          lifecycle:
+            preStop:
+              sleep: { seconds: 5 }
+          {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - { name: cache, mountPath: /var/cache/geo }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: cache
+          {{- if .Values.cache.storageClass }}
+          ephemeral:
+            volumeClaimTemplate:
+              spec:
+                accessModes: [ReadWriteOnce]
+                storageClassName: {{ .Values.cache.storageClass }}
+                resources: { requests: { storage: {{ .Values.cache.size }} } }
+          {{- else }}
+          emptyDir: { sizeLimit: {{ .Values.cache.size }} }
+          {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}

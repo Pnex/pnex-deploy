@@ -1,0 +1,62 @@
+# PNeX geocoder — default values. Each pod loads the whole Artifact on its own
+# cache volume, then opens its port.
+
+# -- Artifact or Channel to serve (required): `s3://bucket/artifacts/geo-2026-W53-be.tar`
+# or `s3://bucket/channels/prod.json`.
+artifact: ""
+# -- Seconds between two reads of a Channel (`0` = never).
+artifactPoll: 300
+
+s3:
+  # -- S3-compatible endpoint. Empty = AWS.
+  endpoint: ""
+  region: us-east-1
+  # -- Plain http endpoint (local tests only).
+  allowHttp: false
+  # -- Secret you manage, keys `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
+  # Empty = anonymous read of a public bucket.
+  existingSecret: ""
+
+image:
+  repository: docker.io/shanisma/pnex-geo
+  # -- Defaults to .Chart.AppVersion. `digest` wins over `tag`.
+  tag: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+replicas: 1
+
+cache:
+  # -- Size of the cache volume of each pod. A Channel change needs space for
+  # two Artifacts.
+  size: 20Gi
+  # -- Empty = `emptyDir` on the disk of the node. Otherwise each pod gets a
+  # volume of this StorageClass, deleted with the pod.
+  storageClass: ""
+
+# -- Seconds that the first load of the Artifact can take.
+startupSeconds: 1800
+
+# -- Header where the proxy writes the address of the client, for the limit per
+# client. Set it only behind a proxy that writes it: otherwise a client chooses
+# its address. Empty behind a proxy = all the clients share one limit.
+clientHeader: ""
+
+ingress:
+  enabled: false
+  className: nginx
+  host: ""
+  # -- `kubernetes.io/tls` Secret. Empty = TLS is terminated in front of the cluster.
+  tlsSecret: ""
+  annotations: {}
+
+extraEnv: []
+
+# -- The server maps its files in memory: the page cache needs room over the
+# request. Measure your region before you set a limit.
+resources:
+  requests: { cpu: 500m, memory: 2Gi }
+
+nodeSelector: {}
+tolerations: []

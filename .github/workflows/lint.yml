@@ -71,3 +71,12 @@ jobs:
             --set openbao.enabled=true --set openbao.seal=static >/dev/null
           ! helm template pnex helm/pnex --set admin.email=admin@example.com \
             --set openbao.enabled=true >/dev/null 2>&1
+      - name: helm lint + template (geocoder)
+        run: |
+          helm lint helm/pnex-geo --set artifact=s3://geo/geo.tar
+          helm template geo helm/pnex-geo --set artifact=s3://geo/channels/prod.json \
+            --set cache.storageClass=fast --set s3.existingSecret=geo-s3 \
+            --set clientHeader=X-Forwarded-For --set ingress.enabled=true \
+            --set ingress.host=geo.example.com --set ingress.tlsSecret=geo-tls >/dev/null
+          # It must refuse to render without an Artifact.
+          ! helm template geo helm/pnex-geo >/dev/null 2>&1
