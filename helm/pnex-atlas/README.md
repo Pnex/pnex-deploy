@@ -1,4 +1,4 @@
-# pnex-geo
+# pnex-atlas
 
 ![Version: 0.1.0](https://img.shields.io/badge/Version-0.1.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.1.0](https://img.shields.io/badge/AppVersion-0.1.0-informational?style=flat-square)
 
@@ -9,7 +9,7 @@ PNeX geocoder on Kubernetes — the Pelias, Nominatim, Photon and Addok APIs fro
 ```bash
 helm repo add pnex https://pnex.github.io/pnex-deploy
 helm repo update
-helm install pnex-geo pnex/pnex-geo --set artifact=s3://my-bucket/channels/prod.json
+helm install pnex-atlas pnex/pnex-atlas --set artifact=s3://my-bucket/channels/prod.json
 ```
 
 Each pod copies the Artifact to its cache volume, loads it, then opens its port. The first start of a large region takes
@@ -20,7 +20,7 @@ A bucket with a key needs a Secret:
 ```bash
 kubectl create secret generic geo-s3 \
   --from-literal=AWS_ACCESS_KEY_ID=... --from-literal=AWS_SECRET_ACCESS_KEY=...
-helm upgrade --install pnex-geo pnex/pnex-geo \
+helm upgrade --install pnex-atlas pnex/pnex-atlas \
   --set artifact=s3://my-bucket/channels/prod.json --set s3.existingSecret=geo-s3
 ```
 
@@ -28,7 +28,7 @@ helm upgrade --install pnex-geo pnex/pnex-geo \
 
 ## Source Code
 
-* <https://github.com/Pnex/pnex-geo>
+* <https://github.com/Pnex/pnex-atlas>
 
 ## Requirements
 
@@ -46,7 +46,7 @@ Kubernetes: `>=1.27.0-0`
 | extraEnv | list | `[]` |  |
 | image.digest | string | `""` |  |
 | image.pullPolicy | string | `"IfNotPresent"` |  |
-| image.repository | string | `"docker.io/shanisma/pnex-geo"` |  |
+| image.repository | string | `"docker.io/shanisma/pnex-atlas"` |  |
 | image.tag | string | `""` | Defaults to .Chart.AppVersion. `digest` wins over `tag`. |
 | imagePullSecrets | list | `[]` |  |
 | ingress.annotations | object | `{}` |  |

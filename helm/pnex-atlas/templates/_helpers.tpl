@@ -1,4 +1,4 @@
-{{- define "pnex-geo.image" -}}
+{{- define "pnex-atlas.image" -}}
 {{- if .Values.image.digest -}}
 {{ .Values.image.repository }}@{{ .Values.image.digest }}
 {{- else -}}

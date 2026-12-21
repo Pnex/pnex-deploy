@@ -30,14 +30,14 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: geo
-          image: {{ include "pnex-geo.image" . }}
+          image: {{ include "pnex-atlas.image" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
-            - { name: PNEX_GEO_ARTIFACT, value: {{ .Values.artifact | quote }} }
-            - { name: PNEX_GEO_ARTIFACT_POLL, value: {{ .Values.artifactPoll | toString | quote }} }
-            - { name: PNEX_GEO_CACHE_DIR, value: /var/cache/geo }
+            - { name: PNEX_ATLAS_ARTIFACT, value: {{ .Values.artifact | quote }} }
+            - { name: PNEX_ATLAS_ARTIFACT_POLL, value: {{ .Values.artifactPoll | toString | quote }} }
+            - { name: PNEX_ATLAS_CACHE_DIR, value: /var/cache/geo }
             {{- with .Values.clientHeader }}
-            - { name: PNEX_GEO_CLIENT_HEADER, value: {{ . | quote }} }
+            - { name: PNEX_ATLAS_CLIENT_HEADER, value: {{ . | quote }} }
             {{- end }}
             - { name: AWS_REGION, value: {{ .Values.s3.region | quote }} }
             {{- with .Values.s3.endpoint }}
