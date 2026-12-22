@@ -13,8 +13,17 @@ helm repo update
 helm install {{ template "chart.name" . }} pnex/{{ template "chart.name" . }} --set artifact=s3://my-bucket/channels/prod.json
 ```
 
-Each pod copies the Artifact to its cache volume, loads it, then opens its port. The first start of a large region takes
-minutes: `startupSeconds` is the limit. During an upgrade, the old pods serve until the new pods are ready.
+`artifact` starts the geocoder, `routingArtifact` the routing and `basemapArtifact` the background map. Give one or more.
+For the map alone, from a PMTiles file of the planet and a small file with the styles, the fonts and the icons:
+
+```bash
+helm install map pnex/{{ template "chart.name" . }} \
+  --set basemapArtifact="s3://maps/planet.pmtiles s3://my-bucket/artifacts/basemap.tar"
+```
+
+Each pod copies the files of the geocoder and of the routing to its cache volume, loads them, then opens its port. The
+map stays on S3: the pod reads only the parts that it needs. The first start of a large region takes minutes:
+`startupSeconds` is the limit. During an upgrade, the old pods serve until the new pods are ready.
 
 A bucket with a key needs a Secret:
 

@@ -78,5 +78,8 @@ jobs:
             --set cache.storageClass=fast --set s3.existingSecret=geo-s3 \
             --set clientHeader=X-Forwarded-For --set ingress.enabled=true \
             --set ingress.host=geo.example.com --set ingress.tlsSecret=geo-tls >/dev/null
+          # The background map alone.
+          helm template map helm/pnex-atlas --set serverUrl=https://map.example.com \
+            --set basemapArtifact="s3://maps/planet.pmtiles s3://geo/basemap.tar" >/dev/null
           # It must refuse to render without an Artifact.
           ! helm template geo helm/pnex-atlas >/dev/null 2>&1

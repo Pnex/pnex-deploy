@@ -1,4 +1,4 @@
-{{- if not .Values.artifact }}{{ fail "artifact is required" }}{{ end }}
+{{- if not (or .Values.artifact .Values.routingArtifact .Values.basemapArtifact) }}{{ fail "give artifact, routingArtifact or basemapArtifact" }}{{ end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -33,7 +33,18 @@ spec:
           image: {{ include "pnex-atlas.image" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
-            - { name: PNEX_ATLAS_ARTIFACT, value: {{ .Values.artifact | quote }} }
+            {{- with .Values.artifact }}
+            - { name: PNEX_ATLAS_ARTIFACT, value: {{ . | quote }} }
+            {{- end }}
+            {{- with .Values.routingArtifact }}
+            - { name: PNEX_ATLAS_ROUTING_ARTIFACT, value: {{ . | quote }} }
+            {{- end }}
+            {{- with .Values.basemapArtifact }}
+            - { name: PNEX_ATLAS_BASEMAP_ARTIFACT, value: {{ . | quote }} }
+            {{- end }}
+            {{- with .Values.serverUrl }}
+            - { name: PNEX_ATLAS_SERVER_URL, value: {{ . | quote }} }
+            {{- end }}
             - { name: PNEX_ATLAS_ARTIFACT_POLL, value: {{ .Values.artifactPoll | toString | quote }} }
             - { name: PNEX_ATLAS_CACHE_DIR, value: /var/cache/geo }
             {{- with .Values.clientHeader }}

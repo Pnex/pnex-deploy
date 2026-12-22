@@ -1,9 +1,20 @@
-# PNeX geocoder — default values. Each pod loads the whole Artifact on its own
-# cache volume, then opens its port.
+# PNeX Atlas — default values. Each Service starts if its value has a URL: give
+# one or more of `artifact`, `routingArtifact` and `basemapArtifact`. Each pod
+# loads the Artifacts of the Geocoder and of the Router on its own cache volume,
+# then opens its port. The Basemap stays on S3.
 
-# -- Artifact or Channel to serve (required): `s3://bucket/artifacts/geo-2026-W53-be.tar`
+# -- Geocoder: Artifact or Channel, `s3://bucket/artifacts/geo-2026-W53-be.tar`
 # or `s3://bucket/channels/prod.json`.
 artifact: ""
+# -- Router: Artifact or Channel, `s3://bucket/artifacts/valhalla-2026-W53-be.tar`.
+# Several URLs = one Zone each, with a space between them.
+routingArtifact: ""
+# -- Basemap: Artifact, Channel or raw PMTiles file. Several URLs with a space
+# between them: `s3://maps/planet.pmtiles s3://bucket/basemap.tar`.
+basemapArtifact: ""
+# -- URL of the server for the browsers, in the styles of the Basemap:
+# `https://map.example.com`. Empty = from the headers of the request.
+serverUrl: ""
 # -- Seconds between two reads of a Channel (`0` = never).
 artifactPoll: 300
 
