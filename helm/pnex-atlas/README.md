@@ -1,6 +1,6 @@
 # pnex-atlas
 
-![Version: 0.2.4](https://img.shields.io/badge/Version-0.2.4-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.2.4](https://img.shields.io/badge/AppVersion-0.2.4-informational?style=flat-square)
+![Version: 0.2.5](https://img.shields.io/badge/Version-0.2.5-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.2.5](https://img.shields.io/badge/AppVersion-0.2.5-informational?style=flat-square)
 
 PNeX Atlas on Kubernetes — geocoder, routing and background map from files on S3. Each one is optional.
 
@@ -20,9 +20,9 @@ helm install map pnex/pnex-atlas \
   --set basemapArtifact="s3://maps/planet.pmtiles s3://my-bucket/artifacts/basemap.tar"
 ```
 
-Each pod copies the files of the geocoder and of the routing to its cache volume, loads them, then opens its port. The
-map stays on S3: the pod reads only the parts that it needs. The first start of a large region takes minutes:
-`startupSeconds` is the limit. During an upgrade, the old pods serve until the new pods are ready.
+Each pod opens its port immediately, then copies the files of the geocoder and of the routing to its cache volume. The
+map stays on S3: the pod reads only the parts that it needs. The first load of a large region takes minutes, and
+`/health/ready` gives 503 during this time. During an upgrade, the old pods serve until the new pods are ready.
 
 A bucket with a key needs a Secret:
 

@@ -69,7 +69,7 @@ spec:
           {{- end }}
           ports:
             - { name: http, containerPort: 4001 }
-          # The port opens after the load: the other probes wait for this one.
+          # The port opens before the load. An image before 0.2.5 opens it after.
           startupProbe:
             httpGet: { path: /health/live, port: http }
             periodSeconds: 5

@@ -21,9 +21,9 @@ helm install map pnex/{{ template "chart.name" . }} \
   --set basemapArtifact="s3://maps/planet.pmtiles s3://my-bucket/artifacts/basemap.tar"
 ```
 
-Each pod copies the files of the geocoder and of the routing to its cache volume, loads them, then opens its port. The
-map stays on S3: the pod reads only the parts that it needs. The first start of a large region takes minutes:
-`startupSeconds` is the limit. During an upgrade, the old pods serve until the new pods are ready.
+Each pod opens its port immediately, then copies the files of the geocoder and of the routing to its cache volume. The
+map stays on S3: the pod reads only the parts that it needs. The first load of a large region takes minutes, and
+`/health/ready` gives 503 during this time. During an upgrade, the old pods serve until the new pods are ready.
 
 A bucket with a key needs a Secret:
 
