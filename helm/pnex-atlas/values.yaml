@@ -4,14 +4,19 @@
 # then opens its port. The Basemap stays on S3.
 
 # -- Geocoder: Artifact or Channel, `s3://bucket/artifacts/geo-2026-W53-be.tar`
-# or `s3://bucket/channels/prod.json`.
+# or `s3://bucket/channels/prod.json`. The name of a region also works: `fr`,
+# or `fr be lu`.
 artifact: ""
 # -- Router: Artifact or Channel, `s3://bucket/artifacts/valhalla-2026-W53-be.tar`.
 # Several URLs = one Zone each, with a space between them.
 routingArtifact: ""
 # -- Basemap: Artifact, Channel or raw PMTiles file. Several URLs with a space
-# between them: `s3://maps/planet.pmtiles s3://bucket/basemap.tar`.
+# between them: `s3://maps/planet.pmtiles s3://maps/relief.pmtiles
+# s3://bucket/basemap.tar`. The relief gives the 3D map.
 basemapArtifact: ""
+# -- Folder of the Channels in your bucket, for the names of the regions:
+# `s3://bucket/atlas/channels`. Empty = the public files on GitHub.
+channels: ""
 # -- URL of the server for the browsers, in the styles of the Basemap:
 # `https://map.example.com`. Empty = from the headers of the request.
 serverUrl: ""

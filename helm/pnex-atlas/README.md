@@ -1,6 +1,6 @@
 # pnex-atlas
 
-![Version: 0.2.3](https://img.shields.io/badge/Version-0.2.3-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.2.3](https://img.shields.io/badge/AppVersion-0.2.3-informational?style=flat-square)
+![Version: 0.2.4](https://img.shields.io/badge/Version-0.2.4-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.2.4](https://img.shields.io/badge/AppVersion-0.2.4-informational?style=flat-square)
 
 PNeX Atlas on Kubernetes — geocoder, routing and background map from files on S3. Each one is optional.
 
@@ -47,11 +47,12 @@ Kubernetes: `>=1.27.0-0`
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| artifact | string | `""` | Geocoder: Artifact or Channel, `s3://bucket/artifacts/geo-2026-W53-be.tar` or `s3://bucket/channels/prod.json`. |
+| artifact | string | `""` | Geocoder: Artifact or Channel, `s3://bucket/artifacts/geo-2026-W53-be.tar` or `s3://bucket/channels/prod.json`. The name of a region also works: `fr`, or `fr be lu`. |
 | artifactPoll | int | `300` | Seconds between two reads of a Channel (`0` = never). |
-| basemapArtifact | string | `""` | Basemap: Artifact, Channel or raw PMTiles file. Several URLs with a space between them: `s3://maps/planet.pmtiles s3://bucket/basemap.tar`. |
+| basemapArtifact | string | `""` | Basemap: Artifact, Channel or raw PMTiles file. Several URLs with a space between them: `s3://maps/planet.pmtiles s3://maps/relief.pmtiles s3://bucket/basemap.tar`. The relief gives the 3D map. |
 | cache.size | string | `"20Gi"` | Size of the cache volume of each pod. A Channel change needs space for two Artifacts. |
 | cache.storageClass | string | `""` | Empty = `emptyDir` on the disk of the node. Otherwise each pod gets a volume of this StorageClass, deleted with the pod. |
+| channels | string | `""` | Folder of the Channels in your bucket, for the names of the regions: `s3://bucket/atlas/channels`. Empty = the public files on GitHub. |
 | clientHeader | string | `""` | Header where the proxy writes the address of the client, for the limit per client. Set it only behind a proxy that writes it: otherwise a client chooses its address. Empty behind a proxy = all the clients share one limit. |
 | extraEnv | list | `[]` |  |
 | image.digest | string | `""` |  |

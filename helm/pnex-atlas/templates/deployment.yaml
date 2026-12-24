@@ -45,6 +45,9 @@ spec:
             {{- with .Values.serverUrl }}
             - { name: PNEX_ATLAS_SERVER_URL, value: {{ . | quote }} }
             {{- end }}
+            {{- with .Values.channels }}
+            - { name: PNEX_ATLAS_CHANNELS, value: {{ . | quote }} }
+            {{- end }}
             - { name: PNEX_ATLAS_ARTIFACT_POLL, value: {{ .Values.artifactPoll | toString | quote }} }
             - { name: PNEX_ATLAS_CACHE_DIR, value: /var/cache/geo }
             {{- with .Values.clientHeader }}
