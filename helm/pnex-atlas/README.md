@@ -1,6 +1,6 @@
 # pnex-atlas
 
-![Version: 0.2.5](https://img.shields.io/badge/Version-0.2.5-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.2.5](https://img.shields.io/badge/AppVersion-0.2.5-informational?style=flat-square)
+![Version: 0.2.6](https://img.shields.io/badge/Version-0.2.6-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.2.6](https://img.shields.io/badge/AppVersion-0.2.6-informational?style=flat-square)
 
 PNeX Atlas on Kubernetes — geocoder, routing and background map from files on S3. Each one is optional.
 
@@ -50,6 +50,8 @@ Kubernetes: `>=1.27.0-0`
 | artifact | string | `""` | Geocoder: Artifact or Channel, `s3://bucket/artifacts/geo-2026-W53-be.tar` or `s3://bucket/channels/prod.json`. The name of a region also works: `fr`, or `fr be lu`. |
 | artifactPoll | int | `300` | Seconds between two reads of a Channel (`0` = never). |
 | basemapArtifact | string | `""` | Basemap: Artifact, Channel or raw PMTiles file. Several URLs with a space between them: `s3://maps/planet.pmtiles s3://maps/relief.pmtiles s3://bucket/basemap.tar`. The relief gives the 3D map. |
+| cache.inMemory | bool | `false` | `true` = no disk: the volume is in the memory of the pod. Set `limit` too, and a memory limit above `size`. |
+| cache.limit | string | `""` | Largest size of the search files on the volume, for example `40Gi`: the pod removes the parts that no query uses. Empty = all the files, the fastest searches. The volume also needs space for the files with no limit (20Gi for the world, 3Gi for France) and for the routing. |
 | cache.size | string | `"20Gi"` | Size of the cache volume of each pod. A Channel change needs space for two Artifacts. |
 | cache.storageClass | string | `""` | Empty = `emptyDir` on the disk of the node. Otherwise each pod gets a volume of this StorageClass, deleted with the pod. |
 | channels | string | `""` | Folder of the Channels in your bucket, for the names of the regions: `s3://bucket/atlas/channels`. Empty = the public files on GitHub. |

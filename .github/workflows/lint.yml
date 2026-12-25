@@ -81,5 +81,8 @@ jobs:
           # The background map alone.
           helm template map helm/pnex-atlas --set serverUrl=https://map.example.com \
             --set basemapArtifact="s3://maps/planet.pmtiles s3://geo/basemap.tar" >/dev/null
+          # No disk: the cache in memory, with a limit.
+          helm template geo helm/pnex-atlas --set artifact=fr --set cache.limit=3Gi \
+            --set cache.inMemory=true --set cache.size=7Gi | grep -q 'medium: Memory'
           # It must refuse to render without an Artifact.
           ! helm template geo helm/pnex-atlas >/dev/null 2>&1

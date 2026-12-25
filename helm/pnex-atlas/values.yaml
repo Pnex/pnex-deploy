@@ -50,6 +50,14 @@ cache:
   # -- Empty = `emptyDir` on the disk of the node. Otherwise each pod gets a
   # volume of this StorageClass, deleted with the pod.
   storageClass: ""
+  # -- Largest size of the search files on the volume, for example `40Gi`: the
+  # pod removes the parts that no query uses. Empty = all the files, the fastest
+  # searches. The volume also needs space for the files with no limit (20Gi for
+  # the world, 3Gi for France) and for the routing.
+  limit: ""
+  # -- `true` = no disk: the volume is in the memory of the pod. Set `limit`
+  # too, and a memory limit above `size`.
+  inMemory: false
 
 # -- Seconds that the first load of the Artifact can take.
 startupSeconds: 1800

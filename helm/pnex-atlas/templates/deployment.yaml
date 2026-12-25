@@ -50,6 +50,9 @@ spec:
             {{- end }}
             - { name: PNEX_ATLAS_ARTIFACT_POLL, value: {{ .Values.artifactPoll | toString | quote }} }
             - { name: PNEX_ATLAS_CACHE_DIR, value: /var/cache/geo }
+            {{- with .Values.cache.limit }}
+            - { name: PNEX_ATLAS_CACHE_SIZE, value: {{ . | quote }} }
+            {{- end }}
             {{- with .Values.clientHeader }}
             - { name: PNEX_ATLAS_CLIENT_HEADER, value: {{ . | quote }} }
             {{- end }}
@@ -100,7 +103,9 @@ spec:
         - name: tmp
           emptyDir: {}
         - name: cache
-          {{- if .Values.cache.storageClass }}
+          {{- if .Values.cache.inMemory }}
+          emptyDir: { medium: Memory, sizeLimit: {{ .Values.cache.size }} }
+          {{- else if .Values.cache.storageClass }}
           ephemeral:
             volumeClaimTemplate:
               spec:
