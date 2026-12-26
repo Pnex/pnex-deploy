@@ -2,9 +2,9 @@ apiVersion: v2
 name: pnex-atlas
 description: PNeX Atlas on Kubernetes — geocoder, routing and background map from files on S3. Each one is optional.
 type: application
-version: 0.2.10
+version: 0.2.11
 # Image tag of pnex-atlas.
-appVersion: "0.2.10"
+appVersion: "0.2.11"
 home: https://pnex.io
 icon: https://pnex.io/logo.png
 sources:
