@@ -52,7 +52,7 @@ cache:
   storageClass: ""
   # -- Largest size of the search files on the volume, for example `40Gi`: the
   # pod removes the parts that no query uses. Empty = all the files, the fastest
-  # searches. The volume also needs space for the files with no limit (20Gi for
+  # searches. The volume also needs space for the files with no limit (12Gi for
   # the world, 3Gi for France) and for the routing.
   limit: ""
   # -- `true` = no disk: the volume is in the memory of the pod. Set `limit`
@@ -78,7 +78,9 @@ ingress:
 extraEnv: []
 
 # -- The server maps its files in memory: the page cache needs room over the
-# request. Measure your region before you set a limit.
+# request. With `cache.limit`, the server keeps its memory below the limit of
+# the pod: `limits: { memory: 1Gi }` was sufficient for the search and the
+# routing of the world, with `cache.limit: 3GB`. More memory = faster answers.
 resources:
   requests: { cpu: 500m, memory: 2Gi }
 

@@ -1,6 +1,6 @@
 # pnex-atlas
 
-![Version: 0.2.7](https://img.shields.io/badge/Version-0.2.7-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.2.7](https://img.shields.io/badge/AppVersion-0.2.7-informational?style=flat-square)
+![Version: 0.2.10](https://img.shields.io/badge/Version-0.2.10-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.2.10](https://img.shields.io/badge/AppVersion-0.2.10-informational?style=flat-square)
 
 PNeX Atlas on Kubernetes — geocoder, routing and background map from files on S3. Each one is optional.
 
@@ -51,7 +51,7 @@ Kubernetes: `>=1.27.0-0`
 | artifactPoll | int | `300` | Seconds between two reads of a Channel (`0` = never). |
 | basemapArtifact | string | `""` | Basemap: Artifact, Channel or raw PMTiles file. Several URLs with a space between them: `s3://maps/planet.pmtiles s3://maps/relief.pmtiles s3://bucket/basemap.tar`. The relief gives the 3D map. |
 | cache.inMemory | bool | `false` | `true` = no disk: the volume is in the memory of the pod. Set `limit` too, and a memory limit above `size`. |
-| cache.limit | string | `""` | Largest size of the search files on the volume, for example `40Gi`: the pod removes the parts that no query uses. Empty = all the files, the fastest searches. The volume also needs space for the files with no limit (20Gi for the world, 3Gi for France) and for the routing. |
+| cache.limit | string | `""` | Largest size of the search files on the volume, for example `40Gi`: the pod removes the parts that no query uses. Empty = all the files, the fastest searches. The volume also needs space for the files with no limit (12Gi for the world, 3Gi for France) and for the routing. |
 | cache.size | string | `"20Gi"` | Size of the cache volume of each pod. A Channel change needs space for two Artifacts. |
 | cache.storageClass | string | `""` | Empty = `emptyDir` on the disk of the node. Otherwise each pod gets a volume of this StorageClass, deleted with the pod. |
 | channels | string | `""` | Folder of the Channels in your bucket, for the names of the regions: `s3://bucket/atlas/channels`. Empty = the public files on GitHub. |
@@ -69,7 +69,7 @@ Kubernetes: `>=1.27.0-0`
 | ingress.tlsSecret | string | `""` | `kubernetes.io/tls` Secret. Empty = TLS is terminated in front of the cluster. |
 | nodeSelector | object | `{}` |  |
 | replicas | int | `1` |  |
-| resources | object | `{"requests":{"cpu":"500m","memory":"2Gi"}}` | The server maps its files in memory: the page cache needs room over the request. Measure your region before you set a limit. |
+| resources | object | `{"requests":{"cpu":"500m","memory":"2Gi"}}` | The server maps its files in memory: the page cache needs room over the request. With `cache.limit`, the server keeps its memory below the limit of the pod: `limits: { memory: 1Gi }` was sufficient for the search and the routing of the world, with `cache.limit: 3GB`. More memory = faster answers. |
 | routingArtifact | string | `""` | Router: Artifact or Channel, `s3://bucket/artifacts/valhalla-2026-W53-be.tar`. Several URLs = one Zone each, with a space between them. |
 | s3.allowHttp | bool | `false` | Plain http endpoint (local tests only). |
 | s3.endpoint | string | `""` | S3-compatible endpoint. Empty = AWS. |
