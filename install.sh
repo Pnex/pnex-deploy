@@ -60,10 +60,8 @@ Network / TLS
 Sizing / storage
   --profile small|server    small: memory-tuned for a host with 8 GB of RAM or less.
                             server: defaults. Default: auto-detected.
-  --storage fs|s3           fs (default): firmware in Postgres, media on a volume.
-                            s3: adds RustFS (S3-compatible) for firmware + media.
-                            Chosen once: changing it later needs --force and loses
-                            access to the objects stored with the previous backend.
+  --storage s3              The only storage: the bundled RustFS (S3-compatible)
+                            holds every file. Kept for existing scripts.
 
 Mail (optional — without it, self-registration and password-reset mails are off)
   --smtp-url HOST  --smtp-port N (587)  --smtp-user USER  --smtp-password PASS
@@ -88,7 +86,7 @@ Behaviour
   --non-interactive, -y     Never prompt.
   --dry-run                 Render everything into a temporary directory, change
                             nothing on the system, do not start containers.
-  --force                   Allow risky changes (storage backend switch, low disk space).
+  --force                   Allow risky changes (leaving the old fs storage, low disk space).
   --timeout SECONDS         Health wait budget (default 600).
   -h, --help                This help.
 EOF
@@ -372,11 +370,11 @@ resolve_settings() {
     [[ $PROFILE == raspi ]] && PROFILE=small
     [[ $PROFILE == small || $PROFILE == server ]] || die "--profile must be small or server"
 
-    # Storage (sticky: no migration between backends).
-    STORAGE=$(pick "$F_STORAGE" "$(old PNEX_STORAGE)" fs)
-    [[ $STORAGE == fs || $STORAGE == s3 ]] || die "--storage must be fs or s3"
-    if [[ -n $(old PNEX_STORAGE) && $STORAGE != "$(old PNEX_STORAGE)" ]] && ((!FORCE)); then
-        die "storage is already '$(old PNEX_STORAGE)'; switching backends does not migrate data (re-run with --force if you really mean it)"
+    # Storage: the server stores every file in S3 and nothing else.
+    STORAGE=$(pick "$F_STORAGE" s3)
+    [[ $STORAGE == s3 ]] || die "--storage must be s3: PNeX no longer stores files in Postgres or on a volume"
+    if [[ $(old PNEX_STORAGE) == fs ]] && ((!FORCE)); then
+        die "this install uses the old fs storage, which PNeX can no longer read. Moving to S3 does not migrate its firmware and media files. Back up first (pnexctl backup --volumes), then re-run with --force"
     fi
 
     # SMTP (optional).
@@ -702,12 +700,7 @@ write_env() {
     RUSTFS_ACCESS_KEY=$(pick "$(old RUSTFS_ACCESS_KEY)" "pnex$(rand_hex 8)")
     RUSTFS_SECRET_KEY=$(pick "$(old RUSTFS_SECRET_KEY)" "$(rand_hex 20)")
 
-    local profiles=() storage_backend=db media_backend=fs s3_endpoint="" s3_bucket="" s3_region=""
-    if [[ $STORAGE == s3 ]]; then
-        profiles+=(s3)
-        storage_backend=s3 media_backend=s3
-        s3_endpoint=http://rustfs:9000 s3_bucket=pnex s3_region=us-east-1
-    fi
+    local profiles=(s3)
     [[ $TLS_MODE == cloud ]] && profiles+=(cloud)
     local joined
     joined=$(IFS=,; echo "${profiles[*]}")
@@ -761,11 +754,12 @@ write_env() {
         echo "SMTP_FROM='$SMTP_FROM'"
         echo
         echo "# ---- storage ----"
-        echo "PNEX_STORAGE_BACKEND='$storage_backend'"
-        echo "PNEX_MEDIA_BACKEND='$media_backend'"
-        echo "PNEX_S3_ENDPOINT='$s3_endpoint'"
-        echo "PNEX_S3_BUCKET='$s3_bucket'"
-        echo "PNEX_S3_REGION='$s3_region'"
+        echo "# The two *_BACKEND values are read by recipes older than 0.4 only."
+        echo "PNEX_STORAGE_BACKEND='s3'"
+        echo "PNEX_MEDIA_BACKEND='s3'"
+        echo "PNEX_S3_ENDPOINT='http://rustfs:9000'"
+        echo "PNEX_S3_BUCKET='pnex'"
+        echo "PNEX_S3_REGION='us-east-1'"
         echo "PNEX_S3_PATH_STYLE='true'"
         echo
         echo "# ---- secrets (generated once) ----"

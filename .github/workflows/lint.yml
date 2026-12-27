@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: docker compose config (every storage x TLS combination)
+      - name: docker compose config (every TLS mode)
         run: |
           docker compose version
           bash tests/validate-compose.sh
@@ -34,7 +34,10 @@ jobs:
       - name: install.sh --dry-run
         run: |
           bash install.sh --dry-run --non-interactive --source local \
-            --admin-user admin@example.com --tag ci-test --storage s3
+            --admin-user admin@example.com --tag ci-test | tee out.txt
+          grep -q "storage s3" out.txt
+          ! bash install.sh --dry-run --non-interactive --source local \
+            --admin-user admin@example.com --tag ci-test --storage fs
 
   helm:
     runs-on: ubuntu-latest

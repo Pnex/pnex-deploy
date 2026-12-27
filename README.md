@@ -120,8 +120,7 @@ automatically when missing.
 **Database: PostgreSQL only.** PNeX runs on PostgreSQL and nothing else (SQLite
 was dropped before 0.1.0). The stack ships it (`postgres:18-alpine`, data in the
 `pgdata` volume, never published on the network); the `small` profile shrinks its
-buffers. It also holds the job queue and, with `--storage fs`, the firmware
-artefacts. The server migrates the schema at start; a database from an older
+buffers. It also holds the job queue. The server migrates the schema at start; a database from an older
 beta whose schema was recut is refused: start from a fresh one.
 
 ## Flags
@@ -135,7 +134,7 @@ beta whose schema was recut is refused: start from a fresh one.
 | `--tls local\|cloud` | `local` | `local`: a private CA generated on the server. `cloud`: Let's Encrypt (needs a public DNS name and ports 80/443 open to the internet). |
 | `--acme-email EMAIL` | | Let's Encrypt account (cloud mode). `--acme-staging` for tests. |
 | `--profile small\|server` | auto | `small`: memory-tuned (small Postgres buffers, capped OpenObserve caches, one stitching job). Auto = `small` with 8 GB RAM or less. |
-| `--storage fs\|s3` | `fs` | `fs`: firmware artefacts in Postgres, media on a Docker volume. `s3`: adds RustFS (S3-compatible) for both. Chosen once. |
+| `--storage s3` | `s3` | The only storage: the bundled RustFS (S3-compatible) holds firmware and media. An install made with the old `fs` value must re-run with `--force`; its files are not migrated. |
 | `--smtp-url HOST`, `--smtp-port`, `--smtp-user`, `--smtp-password`, `--smtp-from` | | Optional outgoing mail. Without SMTP, self-registration and password-reset mails are disabled; the admin creates users in the Rauthy admin UI. |
 | `--tag TAG` | `VERSION` file (`latest`) | Image tag of `pnex-server-rs` / `pnex-builder-rs`. `latest` follows the last green `main`; pin `main-<sha>` for reproducible installs. |
 | `--version VERSION` | `latest` | Release to install. `latest`: recipe of `main`, images following the last green `main`. A release such as `0.1.0-beta.1`: recipe tag `v0.1.0-beta.1`, images pinned to `0.1.0-beta.1`. Kept for upgrades (`pnexctl upgrade --version …` to move). |
@@ -144,7 +143,7 @@ beta whose schema was recut is refused: start from a fresh one.
 | `--home DIR` | `/opt/pnex` | Install directory. |
 | `--non-interactive`, `-y` | | Never prompt. |
 | `--dry-run` | | Render the configuration into a temporary directory and validate it; changes nothing. |
-| `--force` | | Allow a storage backend switch (no data migration!), or an install below the disk space minimum. |
+| `--force` | | Leave the old `fs` storage (no data migration!), or an install below the disk space minimum. |
 
 Run `install.sh --help` for the complete list.
 
@@ -198,10 +197,10 @@ certificates) and Docker volumes for the data. `pnexctl` goes to
 | pnex-server | `shanisma/pnex-server-rs` | API, websockets, web UI, flow runtime. Migrates the database at start. |
 | pnex-builder | `shanisma/pnex-builder-rs` | Job worker: firmware builds (PlatformIO) and 360° stitching. |
 | rauthy | `ghcr.io/sebadob/rauthy:0.38.0` | OpenID Connect identity provider (`/auth/v1/`). |
-| postgres | `postgres:18-alpine` | The only database: data, job queue, firmware artefacts (`--storage fs`). |
+| postgres | `postgres:18-alpine` | The only database: data, job queue. |
 | openobserve | `openobserve/openobserve:v1.2.0` | Telemetry storage. |
 | valkey | `valkey/valkey:9.2.1-alpine` | Device presence leases (anti-clone), device command bus, live last-value cache. No persistence (no disk writes). |
-| rustfs (+ rustfs-init) | `rustfs/rustfs:1.0.7`, `amazon/aws-cli` | `--storage s3` only. |
+| rustfs (+ rustfs-init) | `rustfs/rustfs:1.0.7`, `amazon/aws-cli` | Every stored file: firmware, media. |
 | certbot | `certbot/certbot:v4.2.0` | `--tls cloud` only. |
 
 All containers restart automatically (`unless-stopped`). See

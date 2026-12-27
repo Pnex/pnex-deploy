@@ -64,12 +64,10 @@ x-pnex-env: &pnex-env
   # PNEX_FIRMWARE_SANDBOX=none).
   PNEX_FIRMWARE_CUSTOM_ENABLED: ${PNEX_FIRMWARE_CUSTOM_ENABLED:-false}
   PNEX_FIRMWARE_SANDBOX: ${PNEX_FIRMWARE_SANDBOX:-bwrap}
-  # Firmware artefacts: `db` (Postgres) or `s3` (RustFS). Media: `fs`
-  # (the /data volume) or `s3`. Chosen once at install time.
-  PNEX_STORAGE_BACKEND: ${PNEX_STORAGE_BACKEND:-db}
-  PNEX_MEDIA_BACKEND: ${PNEX_MEDIA_BACKEND:-fs}
-  PNEX_S3_ENDPOINT: ${PNEX_S3_ENDPOINT:-}
-  PNEX_S3_BUCKET: ${PNEX_S3_BUCKET:-}
+  # Every stored file (firmware, media) goes to S3: the server has no other
+  # storage. An empty value would refuse every upload, so compose stops here.
+  PNEX_S3_ENDPOINT: ${PNEX_S3_ENDPOINT:?re-run install.sh}
+  PNEX_S3_BUCKET: ${PNEX_S3_BUCKET:?re-run install.sh}
   PNEX_S3_REGION: ${PNEX_S3_REGION:-}
   PNEX_S3_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-}
   PNEX_S3_SECRET_KEY: ${RUSTFS_SECRET_KEY:-}
@@ -386,8 +384,6 @@ services:
       # collide on CREATE TYPE/TABLE.
       PNEX_AUTO_MIGRATE: "false"
     volumes:
-      # Shared with pnex-server: stitching reads/writes media on the fs
-      # backend.
       - appdata:/data
       - ./state/pki:/pki:ro
     networks: [pnex]
