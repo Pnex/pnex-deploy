@@ -1,17 +1,30 @@
 {{- if not (or .Values.artifact .Values.routingArtifact .Values.basemapArtifact) }}{{ fail "give artifact, routingArtifact or basemapArtifact" }}{{ end }}
+{{- if and .Values.cache.persistent .Values.cache.inMemory }}{{ fail "cache.persistent and cache.inMemory exclude each other" }}{{ end }}
 apiVersion: apps/v1
-kind: Deployment
+kind: {{ ternary "StatefulSet" "Deployment" .Values.cache.persistent }}
 metadata:
   name: {{ .Release.Name }}
   labels: { app: {{ .Release.Name }} }
 spec:
   replicas: {{ .Values.replicas }}
+  {{- if .Values.cache.persistent }}
+  serviceName: {{ .Release.Name }}
+  volumeClaimTemplates:
+    - metadata: { name: cache }
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.cache.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources: { requests: { storage: {{ .Values.cache.size }} } }
+  {{- else }}
   # A new pod is ready before an old pod stops.
   strategy:
     type: RollingUpdate
     rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
   # The default (600 s) is shorter than the load of a large Artifact.
   progressDeadlineSeconds: {{ add .Values.startupSeconds 300 }}
+  {{- end }}
   selector:
     matchLabels: { app: {{ .Release.Name }} }
   template:
@@ -102,6 +115,7 @@ spec:
       volumes:
         - name: tmp
           emptyDir: {}
+        {{- if not .Values.cache.persistent }}
         - name: cache
           {{- if .Values.cache.inMemory }}
           emptyDir: { medium: Memory, sizeLimit: {{ .Values.cache.size }} }
@@ -115,6 +129,7 @@ spec:
           {{- else }}
           emptyDir: { sizeLimit: {{ .Values.cache.size }} }
           {{- end }}
+        {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector: {{- toYaml . | nindent 8 }}
       {{- end }}

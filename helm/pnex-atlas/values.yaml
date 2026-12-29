@@ -50,6 +50,12 @@ cache:
   # -- Empty = `emptyDir` on the disk of the node. Otherwise each pod gets a
   # volume of this StorageClass, deleted with the pod.
   storageClass: ""
+  # -- `true` = the volume stays when the pod changes: an upgrade copies only the
+  # new data, not all the files again. The pods are then in a StatefulSet, one
+  # replaced after the other, and with one replica an upgrade stops the service
+  # for the time of a start. Empty `storageClass` = the default StorageClass.
+  # Helm does not delete the volumes.
+  persistent: false
   # -- Largest size of the search files on the volume, for example `40Gi`: the
   # pod removes the parts that no query uses. Empty = all the files, the fastest
   # searches. The volume also needs space for the files with no limit (12Gi for

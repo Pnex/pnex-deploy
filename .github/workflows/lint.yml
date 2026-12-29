@@ -87,5 +87,7 @@ jobs:
           # No disk: the cache in memory, with a limit.
           helm template geo helm/pnex-atlas --set artifact=fr --set cache.limit=3Gi \
             --set cache.inMemory=true --set cache.size=7Gi | grep -q 'medium: Memory'
+          # The cache stays after an upgrade.
+          helm template geo helm/pnex-atlas --set artifact=fr --set cache.persistent=true | grep -q 'kind: StatefulSet'
           # It must refuse to render without an Artifact.
           ! helm template geo helm/pnex-atlas >/dev/null 2>&1
