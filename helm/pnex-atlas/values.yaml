@@ -79,10 +79,11 @@ extraEnv: []
 
 # -- The server maps its files in memory: the page cache needs room over the
 # request. With `cache.limit`, the server keeps its memory below the limit of
-# the pod: `limits: { memory: 1Gi }` was sufficient for the search and the
-# routing of the world, with `cache.limit: 3GB`. More memory = faster answers.
+# the pod. 2Gi is the efficient minimum for the world: with 1Gi the server
+# operates, but many searches read the disk again and are slower.
 resources:
   requests: { cpu: 500m, memory: 2Gi }
+  limits: { memory: 2Gi }
 
 nodeSelector: {}
 tolerations: []

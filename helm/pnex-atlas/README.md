@@ -1,6 +1,6 @@
 # pnex-atlas
 
-![Version: 0.2.25](https://img.shields.io/badge/Version-0.2.25-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.2.25](https://img.shields.io/badge/AppVersion-0.2.25-informational?style=flat-square)
+![Version: 0.2.26](https://img.shields.io/badge/Version-0.2.26-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.2.26](https://img.shields.io/badge/AppVersion-0.2.26-informational?style=flat-square)
 
 PNeX Atlas on Kubernetes — geocoder, routing and background map from files on S3. Each one is optional.
 
@@ -69,7 +69,7 @@ Kubernetes: `>=1.27.0-0`
 | ingress.tlsSecret | string | `""` | `kubernetes.io/tls` Secret. Empty = TLS is terminated in front of the cluster. |
 | nodeSelector | object | `{}` |  |
 | replicas | int | `1` |  |
-| resources | object | `{"requests":{"cpu":"500m","memory":"2Gi"}}` | The server maps its files in memory: the page cache needs room over the request. With `cache.limit`, the server keeps its memory below the limit of the pod: `limits: { memory: 1Gi }` was sufficient for the search and the routing of the world, with `cache.limit: 3GB`. More memory = faster answers. |
+| resources | object | `{"limits":{"memory":"2Gi"},"requests":{"cpu":"500m","memory":"2Gi"}}` | The server maps its files in memory: the page cache needs room over the request. With `cache.limit`, the server keeps its memory below the limit of the pod. 2Gi is the efficient minimum for the world: with 1Gi the server operates, but many searches read the disk again and are slower. |
 | routingArtifact | string | `""` | Router: Artifact or Channel, `s3://bucket/artifacts/valhalla-2026-W53-be.tar`. Several URLs = one Zone each, with a space between them. |
 | s3.allowHttp | bool | `false` | Plain http endpoint (local tests only). |
 | s3.endpoint | string | `""` | S3-compatible endpoint. Empty = AWS. |
