@@ -129,7 +129,7 @@ spec:
 {{- if .Values.pipelineWorker.streams.enabled }}
 {{- $streams := printf "%s-pipeline-streams" (include "pnex.fullname" .) }}
 ---
-# Continuous pipelines (D1597): one Arroyo process each. Apart from the steps: it lasts,
+# Continuous pipelines (D1607): one Arroyo process each. Apart from the steps: it lasts,
 # and its keys open only its own state and the messages of the Tables.
 apiVersion: apps/v1
 kind: Deployment
