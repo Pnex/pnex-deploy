@@ -1,4 +1,4 @@
-{{- if not (or .Values.artifact .Values.routingArtifact .Values.basemapArtifact) }}{{ fail "give artifact, routingArtifact or basemapArtifact" }}{{ end }}
+{{- if not (or .Values.artifact .Values.routingArtifact .Values.basemapArtifact .Values.transitArtifact) }}{{ fail "give artifact, routingArtifact, basemapArtifact or transitArtifact" }}{{ end }}
 {{- if and .Values.cache.persistent .Values.cache.inMemory }}{{ fail "cache.persistent and cache.inMemory exclude each other" }}{{ end }}
 apiVersion: apps/v1
 kind: {{ ternary "StatefulSet" "Deployment" .Values.cache.persistent }}
@@ -54,6 +54,9 @@ spec:
             {{- end }}
             {{- with .Values.basemapArtifact }}
             - { name: PNEX_ATLAS_BASEMAP_ARTIFACT, value: {{ . | quote }} }
+            {{- end }}
+            {{- with .Values.transitArtifact }}
+            - { name: PNEX_ATLAS_TRANSIT_ARTIFACT, value: {{ . | quote }} }
             {{- end }}
             {{- with .Values.serverUrl }}
             - { name: PNEX_ATLAS_SERVER_URL, value: {{ . | quote }} }

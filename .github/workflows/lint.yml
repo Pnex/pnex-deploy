@@ -84,6 +84,8 @@ jobs:
           # The background map alone.
           helm template map helm/pnex-atlas --set serverUrl=https://map.example.com \
             --set basemapArtifact="s3://maps/planet.pmtiles s3://geo/basemap.tar" >/dev/null
+          # The public transport alone.
+          helm template bus helm/pnex-atlas --set transitArtifact=lu | grep -q PNEX_ATLAS_TRANSIT_ARTIFACT
           # No disk: the cache in memory, with a limit.
           helm template geo helm/pnex-atlas --set artifact=fr --set cache.limit=3Gi \
             --set cache.inMemory=true --set cache.size=7Gi | grep -q 'medium: Memory'
