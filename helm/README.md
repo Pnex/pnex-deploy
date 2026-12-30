@@ -2,7 +2,7 @@
 
 Deploys PNeX on Kubernetes: `pnex-server` (API, websockets, web UI, flow
 runtime), `pnex-builder` (firmware builds, 360° stitching), Rauthy (OIDC),
-OpenObserve, Valkey, RustFS and a PostgreSQL cluster managed by
+OpenObserve, Valkey, Iggy, RustFS and a PostgreSQL cluster managed by
 [CloudNativePG](https://cloudnative-pg.io/).
 
 ## Requirements
@@ -105,6 +105,17 @@ The server migration `geo_layers` needs PostGIS: change the database
 2. Wait for `kubectl -n <ns> get cluster <release>-pg` to be healthy and for
    `kubectl -n <ns> get database <release>-pg-pnex` to show `APPLIED true`.
 3. Only then deploy the new server image.
+
+## Upgrading to 0.11
+
+New component, Iggy: it carries every message between the pods, and a server
+built after this chart does not start without it.
+
+- New secret key `iggy-password` (letters and digits), generated. With
+  `secrets.existingSecret`, add it to your Secret **before** upgrading.
+- Iggy needs `io_uring`, so its container runs without the default seccomp
+  profile. A namespace under the `baseline` or `restricted` Pod Security level
+  refuses this pod.
 
 ## Upgrading from 0.2.x
 

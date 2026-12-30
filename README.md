@@ -199,7 +199,8 @@ certificates) and Docker volumes for the data. `pnexctl` goes to
 | rauthy | `ghcr.io/sebadob/rauthy:0.38.0` | OpenID Connect identity provider (`/auth/v1/`). |
 | postgres | `postgres:18-alpine` | The only database: data, job queue. |
 | openobserve | `openobserve/openobserve:v1.2.0` | Telemetry storage. |
-| valkey | `valkey/valkey:9.2.1-alpine` | Device presence leases (anti-clone), device command bus, live last-value cache. No persistence (no disk writes). |
+| valkey | `valkey/valkey:9.2.1-alpine` | Device presence leases (anti-clone), live last-value cache. No persistence (no disk writes). |
+| iggy | `apache/iggy:0.10.0` | Every message between the processes: device commands, live notifications, page editing, flow wake-ups. |
 | rustfs (+ rustfs-init) | `rustfs/rustfs:1.0.7`, `amazon/aws-cli` | Every stored file: firmware, media. |
 | certbot | `certbot/certbot:v4.2.0` | `--tls cloud` only. |
 

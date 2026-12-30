@@ -1,9 +1,10 @@
 {{- if .Values.networkPolicy.enabled }}
-# Data stores accept connections from PNeX pods only: Valkey (no TLS),
+# Data stores accept connections from PNeX pods only: Valkey and Iggy (no TLS),
 # OpenObserve (root credentials) and RustFS. Rauthy and the API stay
 # reachable from the ingress controller; Postgres is left to CloudNativePG.
 {{- $ctx := . }}
 {{- $stores := list (list "valkey" "redis" (list "api" "flow-worker" "worker"))
+                       (list "iggy" "tcp" (list "api" "flow-worker" "worker"))
                        (list "openobserve" "http" (list "api" "flow-worker" "worker")) }}
 {{- if not .Values.s3.endpoint }}
 {{- $stores = append $stores (list "rustfs" "s3" (list "api" "flow-worker" "worker" "pipeline-worker" "rustfs-bucket")) }}

@@ -36,6 +36,7 @@ x-pnex-env: &pnex-env
   OPENOBSERVE_ROOT_EMAIL: ${OPENOBSERVE_ROOT_EMAIL:-root@pnex.local}
   OPENOBSERVE_ROOT_PASSWORD: ${OPENOBSERVE_ROOT_PASSWORD:?run install.sh}
   VALKEY_URL: redis://valkey:6379
+  IGGY_URL: iggy://iggy:${IGGY_PASSWORD:?re-run install.sh}@iggy:8090
   PNEX_NOTIFY_INTERNAL_TOKEN: ${PNEX_NOTIFY_INTERNAL_TOKEN:?run install.sh}
   PNEX_FLOW_RUNTIME_TOKEN: ${PNEX_FLOW_RUNTIME_TOKEN:?run install.sh}
   # Server host the firmware always targets, no other one selectable (set by
@@ -131,7 +132,7 @@ services:
       timeout: 5s
       retries: 10
 
-  # Device presence leases (anti-clone, D108), device command bus, live
+  # Device presence leases (anti-clone, D108), live
   # last-value cache and org memory. No persistence at all (zero disk
   # writes): after a restart the server rebuilds its state. Eviction is
   # `volatile-lru` (keys with a TTL only): `allkeys-lru` could evict the
@@ -147,6 +148,35 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  # Every message between the processes of PNeX: device commands, live
+  # notifications, page editing, flow wake-ups.
+  iggy:
+    image: apache/iggy:0.10.0@sha256:176125a0580f526b0fee8b98ccf4ed5f77e243066183243d87282abce4851bf3
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      IGGY_PATH: /data/iggy
+      IGGY_ROOT_USERNAME: iggy
+      IGGY_ROOT_PASSWORD: ${IGGY_PASSWORD:?re-run install.sh}
+      IGGY_TCP_ADDRESS: 0.0.0.0:8090
+      # Required behind 0.0.0.0; a client keeps the address of its own url.
+      IGGY_NODE_ADVERTISED_ADDRESS: 127.0.0.1
+      IGGY_SHARDING_CPU_ALLOCATION: "1"
+      IGGY_HTTP_ENABLED: "false"
+      IGGY_QUIC_ENABLED: "false"
+      IGGY_WEBSOCKET_ENABLED: "false"
+    # Iggy only does I/O through io_uring, which the default profile blocks.
+    security_opt: ["seccomp=unconfined", "no-new-privileges"]
+    cap_drop: [ALL]
+    volumes:
+      - iggydata:/data
+    networks: [pnex]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8090"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   # OIDC identity provider. Plain HTTP inside the network; nginx exposes it
   # as https://<domain>/auth/v1/. Bootstrap files (admin, `pnex` client, API
@@ -349,6 +379,8 @@ services:
         condition: service_healthy
       valkey:
         condition: service_healthy
+      iggy:
+        condition: service_healthy
       rauthy:
         condition: service_started
       openobserve:
@@ -399,6 +431,7 @@ volumes:
   pgdata:
   rauthydata:
   o2data:
+  iggydata:
   appdata:
   rustfsdata:
   acme:

@@ -46,6 +46,9 @@ secrets:
   # re-encryption from the platform status page, then drop `k1`.
   secretsKeys: ""
   valkeyPassword: ""
+  # -- Letters and digits only. Fixed by the first start of Iggy: a new value
+  # needs an empty Iggy volume.
+  iggyPassword: ""
   # -- Object store credentials: RustFS's root key, or the key of the
   # external S3 when `s3.endpoint` is set (then required, never generated).
   rustfsAccessKey: ""
@@ -184,7 +187,7 @@ pipelineWorker:
 # pods only serve HTTP/websockets and these pods (same image, no Service,
 # no ingress, api.extraEnv applies) run every flow: a flow spike or a
 # runaway user flow never starves the API. Device commands then always go
-# through the Valkey bus (D107).
+# through the message bus (Iggy).
 flowWorker:
   replicas: 0
   # -- Holds the imports singleton (scheduled runs start here): lets a run in
@@ -448,13 +451,25 @@ openbao:
     requests: { cpu: 20m, memory: 64Mi }
     limits: { memory: 256Mi }
 
-# ── Valkey (presence leases, device bus, live cache — no persistence) ────
+# ── Valkey (presence leases, live cache — no persistence) ────────────────
 valkey:
   image: valkey/valkey:9.2.1-alpine
   maxmemory: 128mb
   resources:
     requests: { cpu: 20m, memory: 64Mi }
     limits: { memory: 256Mi }
+
+# ── Iggy (messages between the pods) ────────────────────────────────────
+# -- Needs io_uring: the only container without the default seccomp profile.
+# A namespace under the "baseline" or "restricted" Pod Security level refuses it.
+iggy:
+  image: apache/iggy:0.10.0@sha256:176125a0580f526b0fee8b98ccf4ed5f77e243066183243d87282abce4851bf3
+  persistence:
+    size: 5Gi
+    storageClass: ""
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
 
 # ── Rauthy (OpenID Connect provider, served on /auth/v1/) ───────────────
 rauthy:
@@ -549,7 +564,7 @@ rustfs:
     limits: { memory: 1Gi }
 
 # ── NetworkPolicy ───────────────────────────────────────────────────────
-# -- Valkey, OpenObserve and RustFS only accept PNeX pods (needs a CNI that
+# -- Valkey, Iggy, OpenObserve and RustFS only accept PNeX pods (needs a CNI that
 # enforces policies: Calico, Cilium...).
 networkPolicy:
   enabled: true

@@ -74,6 +74,11 @@ app.kubernetes.io/instance: {{ $ctx.Release.Name }}
     secretKeyRef: { name: {{ $secret }}, key: valkey-password }
 - name: VALKEY_URL
   value: redis://:$(VALKEY_PASSWORD)@{{ $fullname }}-valkey:6379
+- name: IGGY_PASSWORD
+  valueFrom:
+    secretKeyRef: { name: {{ $secret }}, key: iggy-password }
+- name: IGGY_URL
+  value: iggy://iggy:$(IGGY_PASSWORD)@{{ $fullname }}-iggy:8090
 - name: PNEX_NOTIFY_INTERNAL_TOKEN
   valueFrom:
     secretKeyRef: { name: {{ $secret }}, key: notify-internal-token }

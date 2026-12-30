@@ -1,4 +1,4 @@
-# Device presence leases (anti-clone, D108), device command bus, live
+# Device presence leases (anti-clone, D108), live
 # last-value cache and org memory. Standalone, password protected, no
 # persistence: after a restart the server rebuilds its state. Eviction is
 # `volatile-lru` (keys with a TTL only): `allkeys-lru` could evict the

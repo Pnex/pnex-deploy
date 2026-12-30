@@ -699,6 +699,7 @@ write_env() {
     RAUTHY_API_KEY_SECRET=$(pick "$(old RAUTHY_API_KEY_SECRET)" "$(rand_hex 32)")
     RUSTFS_ACCESS_KEY=$(pick "$(old RUSTFS_ACCESS_KEY)" "pnex$(rand_hex 8)")
     RUSTFS_SECRET_KEY=$(pick "$(old RUSTFS_SECRET_KEY)" "$(rand_hex 20)")
+    IGGY_PASSWORD=$(pick "$(old IGGY_PASSWORD)" "$(rand_hex 24)")
 
     local profiles=(s3)
     [[ $TLS_MODE == cloud ]] && profiles+=(cloud)
@@ -778,6 +779,7 @@ write_env() {
         echo "RAUTHY_API_KEY_SECRET='$RAUTHY_API_KEY_SECRET'"
         echo "RUSTFS_ACCESS_KEY='$RUSTFS_ACCESS_KEY'"
         echo "RUSTFS_SECRET_KEY='$RUSTFS_SECRET_KEY'"
+        echo "IGGY_PASSWORD='$IGGY_PASSWORD'"
         echo
         echo "# ---- profile tuning ($PROFILE) ----"
         profile_tuning
