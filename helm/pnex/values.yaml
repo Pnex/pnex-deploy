@@ -58,6 +58,13 @@ secrets:
   # a key of the external S3, limited the same way or not.
   rustfsPipelineAccessKey: ""
   rustfsPipelineSecretKey: ""
+  # -- Key of the continuous pipelines (`pipelineWorker.streams.enabled`): created in
+  # RustFS, limited to their saved positions. With `s3.endpoint`, required.
+  rustfsStreamsAccessKey: ""
+  rustfsStreamsSecretKey: ""
+  # -- Password of the Iggy account of the continuous pipelines, which the API creates.
+  # Letters and digits only.
+  iggyStreamsPassword: ""
   rauthySecretRaft: ""
   rauthySecretApi: ""
   # -- Encryption key: id = alphanumeric, key = base64 of 32 random bytes
@@ -177,6 +184,15 @@ pipelineWorker:
   memoryMb: 3072
   # -- Disk for sorts and joins over the pool (node ephemeral storage).
   spillGb: 50
+  # -- Continuous pipelines (streaming SQL), in a pod of their own: each takes up to
+  # `memoryMb` of it, and `slots` run at once. Off: none ever starts.
+  streams:
+    enabled: false
+    slots: 3
+    memoryMb: 1024
+    resources:
+      requests: { cpu: 250m, memory: 1Gi }
+      limits: { memory: 3584Mi }
   resources:
     requests: { cpu: 500m, memory: 4Gi }
     limits: { memory: 4Gi }

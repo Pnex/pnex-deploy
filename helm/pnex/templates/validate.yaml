@@ -9,6 +9,12 @@
 {{- if and .Values.pipelineWorker.enabled (not $s.existingSecret) (not (and $s.rustfsPipelineAccessKey $s.rustfsPipelineSecretKey)) }}
 {{- fail "s3.endpoint with pipelineWorker.enabled needs secrets.rustfsPipelineAccessKey and secrets.rustfsPipelineSecretKey (a key limited to org_*/datasets/ and org_*/pipeline-steps/, or the main one)" }}
 {{- end }}
+{{- if and .Values.pipelineWorker.streams.enabled (not $s.existingSecret) (not (and $s.rustfsStreamsAccessKey $s.rustfsStreamsSecretKey)) }}
+{{- fail "s3.endpoint with pipelineWorker.streams.enabled needs secrets.rustfsStreamsAccessKey and secrets.rustfsStreamsSecretKey (a key limited to org_*/pipeline-streams/, or the main one)" }}
+{{- end }}
+{{- end }}
+{{- if and .Values.pipelineWorker.streams.enabled (not .Values.pipelineWorker.enabled) }}
+{{- fail "pipelineWorker.streams.enabled needs pipelineWorker.enabled: the worker checks the queries" }}
 {{- end }}
 {{- if and .Values.openbao.enabled (not .Values.openbao.seal) }}
 {{- fail "openbao.enabled needs openbao.seal: `static` (all-in-one, unseal key in the chart Secret) or a seal stanza outside the cluster (KMS/HSM)" }}

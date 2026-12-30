@@ -79,6 +79,11 @@ app.kubernetes.io/instance: {{ $ctx.Release.Name }}
     secretKeyRef: { name: {{ $secret }}, key: iggy-password }
 - name: IGGY_URL
   value: iggy://iggy:$(IGGY_PASSWORD)@{{ $fullname }}-iggy:8090
+{{- if and .Values.pipelineWorker.enabled .Values.pipelineWorker.streams.enabled }}
+- name: PNEX_ARROYO_IGGY_PASSWORD
+  valueFrom:
+    secretKeyRef: { name: {{ $secret }}, key: iggy-streams-password }
+{{- end }}
 - name: PNEX_NOTIFY_INTERNAL_TOKEN
   valueFrom:
     secretKeyRef: { name: {{ $secret }}, key: notify-internal-token }

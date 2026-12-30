@@ -126,4 +126,126 @@ spec:
         - { port: 53, protocol: UDP }
         - { port: 53, protocol: TCP }
 {{- end }}
+{{- if .Values.pipelineWorker.streams.enabled }}
+{{- $streams := printf "%s-pipeline-streams" (include "pnex.fullname" .) }}
+---
+# Continuous pipelines (D1597): one Arroyo process each. Apart from the steps: it lasts,
+# and its keys open only its own state and the messages of the Tables.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $streams }}
+  labels:
+    {{- include "pnex.labels" . | nindent 4 }}
+    {{- include "pnex.selector" (list . "pipeline-streams") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "pnex.selector" (list . "pipeline-streams") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "pnex.selector" (list . "pipeline-streams") | nindent 8 }}
+    spec:
+      # Time for the last checkpoint of each.
+      terminationGracePeriodSeconds: 90
+      {{- include "pnex.podSecurity" . | nindent 6 }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+      containers:
+        - name: pipeline-streams
+          image: "{{ .Values.image.registry }}/pnex-pipeline-worker-rs:{{ include "pnex.imageTag" . }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- include "pnex.containerSecurity" . | nindent 10 }}
+          env:
+            - name: PNEX_PIPELINE_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ $dbSecret }}, key: password }
+            - name: PNEX_PIPELINE_DATABASE_URL
+              value: postgres://pnex_pipeline_worker:$(PNEX_PIPELINE_DB_PASSWORD)@{{ include "pnex.pgCluster" . }}-rw:5432/pnex
+            {{- include "pnex.s3Location" . | nindent 12 }}
+            - name: PNEX_S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ include "pnex.secretName" . }}, key: rustfs-streams-access-key }
+            - name: PNEX_S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ include "pnex.secretName" . }}, key: rustfs-streams-secret-key }
+            # No step of a pipeline here: its keys open none of their files.
+            - { name: PNEX_PIPELINE_WORKER_KINDS, value: stream }
+            - { name: PNEX_ARROYO_BIN, value: /usr/local/bin/arroyo }
+            - { name: PNEX_ARROYO_SLOTS, value: {{ .Values.pipelineWorker.streams.slots | quote }} }
+            - { name: PNEX_ARROYO_MEMORY_MB, value: {{ .Values.pipelineWorker.streams.memoryMb | quote }} }
+            - name: PNEX_ARROYO_IGGY_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ include "pnex.secretName" . }}, key: iggy-streams-password }
+            - name: PNEX_PIPELINE_SPILL_DIR
+              value: /spill
+          resources:
+            {{- toYaml .Values.pipelineWorker.streams.resources | nindent 12 }}
+          volumeMounts:
+            - { name: spill, mountPath: /spill }
+      volumes:
+        - name: spill
+          emptyDir:
+            sizeLimit: 5Gi
+{{- if .Values.networkPolicy.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $streams }}
+  labels:
+    {{- include "pnex.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "pnex.selector" (list . "pipeline-streams") | nindent 6 }}
+  policyTypes: ["Ingress", "Egress"]
+  ingress: []
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: {{ include "pnex.pgCluster" . }}
+      ports:
+        - { port: 5432, protocol: TCP }
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "pnex.selector" (list . "iggy") | nindent 14 }}
+      ports:
+        - { port: tcp, protocol: TCP }
+    {{- if .Values.s3.endpoint }}
+    # External object store: out on its port only.
+    - to:
+        {{- range .Values.s3.egress.cidrs }}
+        - ipBlock: { cidr: {{ . | quote }} }
+        {{- end }}
+      ports:
+        - { port: {{ .Values.s3.egress.port }}, protocol: TCP }
+    {{- else }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "pnex.selector" (list . "rustfs") | nindent 14 }}
+      ports:
+        - { port: s3, protocol: TCP }
+    {{- end }}
+    # DNS, in the cluster only: TCP 53 open to the world is a way out. A NodeLocal DNS
+    # cache answers on a node address and would need an ipBlock here.
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+{{- end }}
+{{- end }}
 {{- end }}

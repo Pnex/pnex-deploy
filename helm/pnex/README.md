@@ -281,9 +281,10 @@ Kubernetes: `>=1.27.0-0`
 | openobserve.rootEmail | string | `"root@pnex.local"` |  |
 | openobserve.s3 | object | `{"bucket":"","enabled":false,"prefix":"openobserve/"}` | Streams in the external S3 (`s3.endpoint` required, same key) rather than on the PVC, which still holds the metadata, the WAL and the cache. |
 | openobserve.s3.bucket | string | `""` | Default: s3.bucket |
-| pipelineWorker | object | `{"enabled":false,"extraEnv":[],"memoryMb":3072,"replicas":1,"resources":{"limits":{"memory":"4Gi"},"requests":{"cpu":"500m","memory":"4Gi"}},"spillGb":50}` | Runs the SQL transforms of data pipelines. Off by default: without it, a pipeline stays queued and its build ends in `build-timeout`. |
+| pipelineWorker | object | `{"enabled":false,"extraEnv":[],"memoryMb":3072,"replicas":1,"resources":{"limits":{"memory":"4Gi"},"requests":{"cpu":"500m","memory":"4Gi"}},"spillGb":50,"streams":{"enabled":false,"memoryMb":1024,"resources":{"limits":{"memory":"3584Mi"},"requests":{"cpu":"250m","memory":"1Gi"}},"slots":3}}` | Runs the SQL transforms of data pipelines. Off by default: without it, a pipeline stays queued and its build ends in `build-timeout`. |
 | pipelineWorker.memoryMb | int | `3072` | Query engine pool: keep it at 75 % of the memory limit. |
 | pipelineWorker.spillGb | int | `50` | Disk for sorts and joins over the pool (node ephemeral storage). |
+| pipelineWorker.streams | object | `{"enabled":false,"memoryMb":1024,"resources":{"limits":{"memory":"3584Mi"},"requests":{"cpu":"250m","memory":"1Gi"}},"slots":3}` | Continuous pipelines (streaming SQL), in a pod of their own: each takes up to `memoryMb` of it, and `slots` run at once. Off: none ever starts. |
 | postgres.backup | object | `{"checksumWorkaround":true,"destinationPath":"","enabled":false,"endpointURL":"","existingSecret":"","retentionPolicy":"7d","schedule":"0 0 3 * * *"}` | WAL archiving and daily base backups to S3, through the Barman Cloud plugin (https://cloudnative-pg.io/plugin-barman-cloud/), which must be installed next to the operator. Restoring is a new cluster bootstrapped from this store, by hand. |
 | postgres.backup.checksumWorkaround | bool | `true` | Recent boto3 checksums break on some non-AWS S3 (Scaleway): keep true there. |
 | postgres.backup.destinationPath | string | `""` | Default: s3://<s3.bucket>/postgres |
@@ -346,12 +347,14 @@ Kubernetes: `>=1.27.0-0`
 | secrets.flowClusterToken | string | `""` | Shared by every API pod (internal flow-cluster routes, fail-closed). |
 | secrets.gitlabRootPassword | string | `""` | GitLab `root` password (`gitlab.enabled`), read on its first boot only. Generated when empty. |
 | secrets.iggyPassword | string | `""` | Letters and digits only. Fixed by the first start of Iggy: a new value needs an empty Iggy volume. |
+| secrets.iggyStreamsPassword | string | `""` | Password of the Iggy account of the continuous pipelines, which the API creates. Letters and digits only. |
 | secrets.openbaoUnsealKey | string | `""` | OpenBao static unseal key (`openbao.seal: static`), base64 of 32 bytes (`openssl rand -base64 32`). Generated when empty; losing it loses the OpenBao data, so every org secret. |
 | secrets.rauthyApiKeySecret | string | `""` | Bootstrap API key secret (>= 64 alphanumeric chars), used by the branding job: `Authorization: API-Key pnex-install$<secret>`. |
 | secrets.rauthyEncKeyId | string | `""` | Encryption key: id = alphanumeric, key = base64 of 32 random bytes (`openssl rand -base64 32`). |
 | secrets.registryPassword | string | `""` | Registry password of the user `pnex` (`registry.enabled`). Generated when empty. |
 | secrets.rustfsAccessKey | string | `""` | Object store credentials: RustFS's root key, or the key of the external S3 when `s3.endpoint` is set (then required, never generated). |
 | secrets.rustfsPipelineAccessKey | string | `""` | Pipeline worker key (`pipelineWorker.enabled`): created in RustFS, limited to datasets and pipeline steps. With `s3.endpoint`, required: a key of the external S3, limited the same way or not. |
+| secrets.rustfsStreamsAccessKey | string | `""` | Key of the continuous pipelines (`pipelineWorker.streams.enabled`): created in RustFS, limited to their saved positions. With `s3.endpoint`, required, with `secrets.rustfsStreamsSecretKey`. |
 | secrets.searxngSecretKey | string | `""` | SearXNG `server.secret_key` (`searxng.enabled`). Generated when empty. |
 | secrets.secretsKeys | string | `""` | Org secrets vault keyring, `k1:<base64 of 32 bytes>`. The server refuses to start without it, and an org secret encrypted under a key that is lost can never be read again: back it up (sops) with the database backups. Rotation: `k2:<new>,k1:<old>`, upgrade, run the re-encryption from the platform status page, then drop `k1`. |
 | smtp.enabled | bool | `false` |  |

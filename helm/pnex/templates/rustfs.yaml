@@ -109,6 +109,14 @@ spec:
             - name: WORKER_SECRET_KEY
               valueFrom:
                 secretKeyRef: { name: {{ $secret }}, key: rustfs-pipeline-secret-key }
+            {{- if .Values.pipelineWorker.streams.enabled }}
+            - name: STREAMS_ACCESS_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: rustfs-streams-access-key }
+            - name: STREAMS_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: rustfs-streams-secret-key }
+            {{- end }}
             {{- end }}
           command:
             - sh
@@ -125,16 +133,31 @@ spec:
                 curl -fsS --aws-sigv4 "aws:amz:$AWS_DEFAULT_REGION:s3" \
                   --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" -X PUT "$@"
               }
-              admin --data-binary @- "$ENDPOINT/rustfs/admin/v3/add-canned-policy?name=pnex-pipeline-worker" <<EOF
+              # identity NAME KEY SECRET PREFIX...: a key limited to these prefixes.
+              identity() {
+                name=$1 key=$2 secret=$3; shift 3
+                objects= prefixes=
+                for p in "$@"; do
+                  objects="$objects,\"arn:aws:s3:::$BUCKET/$p\""
+                  prefixes="$prefixes,\"$p\""
+                done
+                admin --data-binary @- "$ENDPOINT/rustfs/admin/v3/add-canned-policy?name=$name" <<EOF
               {"Version":"2012-10-17","Statement":[
                 {"Effect":"Allow","Action":["s3:GetObject","s3:PutObject","s3:DeleteObject"],
-                 "Resource":["arn:aws:s3:::$BUCKET/org_*/datasets/*","arn:aws:s3:::$BUCKET/org_*/pipeline-steps/*"]},
+                 "Resource":[${objects#,}]},
                 {"Effect":"Allow","Action":["s3:ListBucket"],"Resource":["arn:aws:s3:::$BUCKET"],
-                 "Condition":{"StringLike":{"s3:prefix":["org_*/datasets/*","org_*/pipeline-steps/*"]}}}]}
+                 "Condition":{"StringLike":{"s3:prefix":[${prefixes#,}]}}}]}
               EOF
-              printf '{"secretKey":"%s","status":"enabled"}' "$WORKER_SECRET_KEY" \
-                | admin --data-binary @- "$ENDPOINT/rustfs/admin/v3/add-user?accessKey=$WORKER_ACCESS_KEY"
-              admin "$ENDPOINT/rustfs/admin/v3/set-user-or-group-policy?policyName=pnex-pipeline-worker&userOrGroup=$WORKER_ACCESS_KEY&isGroup=false"
+                printf '{"secretKey":"%s","status":"enabled"}' "$secret" \
+                  | admin --data-binary @- "$ENDPOINT/rustfs/admin/v3/add-user?accessKey=$key"
+                admin "$ENDPOINT/rustfs/admin/v3/set-user-or-group-policy?policyName=$name&userOrGroup=$key&isGroup=false"
+              }
+              identity pnex-pipeline-worker "$WORKER_ACCESS_KEY" "$WORKER_SECRET_KEY" \
+                'org_*/datasets/*' 'org_*/pipeline-steps/*'
+              {{- if .Values.pipelineWorker.streams.enabled }}
+              identity pnex-pipeline-streams "$STREAMS_ACCESS_KEY" "$STREAMS_SECRET_KEY" \
+                'org_*/pipeline-streams/*'
+              {{- end }}
               echo "pipeline worker identity ready"
               {{- end }}
 {{- end }}
