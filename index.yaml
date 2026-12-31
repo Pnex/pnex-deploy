@@ -275,6 +275,22 @@ entries:
     version: 0.3.1
   pnex-atlas:
   - apiVersion: v2
+    appVersion: 0.6.1
+    created: "2026-12-31T19:34:12.038537479Z"
+    description: PNeX Atlas on Kubernetes — geocoder, routing, background map and
+      public transport from files on S3. Each one is optional.
+    digest: 9c89a4911a70a9bac076d9767f7071ad988db604ca3f1094e50cdf6d81f2b4b0
+    home: https://pnex.io
+    icon: https://pnex.io/logo.png
+    kubeVersion: '>=1.27.0-0'
+    name: pnex-atlas
+    sources:
+    - https://github.com/Pnex/pnex-atlas
+    type: application
+    urls:
+    - https://github.com/Pnex/pnex-deploy/releases/download/pnex-atlas-0.6.1/pnex-atlas-0.6.1.tgz
+    version: 0.6.1
+  - apiVersion: v2
     appVersion: 0.6.0
     created: "2026-12-31T11:42:29.973894472Z"
     description: PNeX Atlas on Kubernetes — geocoder, routing, background map and
@@ -835,4 +851,4 @@ entries:
     urls:
     - https://github.com/Pnex/pnex-deploy/releases/download/pnex-runner-0.1.0/pnex-runner-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-31T11:42:29.974246905Z"
+generated: "2026-12-31T19:34:12.039114461Z"
