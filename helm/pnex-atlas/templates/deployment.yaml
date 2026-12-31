@@ -79,6 +79,9 @@ spec:
             {{- if .Values.s3.allowHttp }}
             - { name: AWS_ALLOW_HTTP, value: "true" }
             {{- end }}
+            {{- if .Values.credentialsSecret }}
+            - { name: PNEX_ATLAS_CREDENTIALS, value: /etc/pnex-atlas/credentials.json }
+            {{- end }}
             {{- with .Values.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -115,9 +118,16 @@ spec:
           volumeMounts:
             - { name: cache, mountPath: /var/cache/geo }
             - { name: tmp, mountPath: /tmp }
+            {{- if .Values.credentialsSecret }}
+            - { name: credentials, mountPath: /etc/pnex-atlas, readOnly: true }
+            {{- end }}
       volumes:
         - name: tmp
           emptyDir: {}
+        {{- with .Values.credentialsSecret }}
+        - name: credentials
+          secret: { secretName: {{ . }} }
+        {{- end }}
         {{- if not .Values.cache.persistent }}
         - name: cache
           {{- if .Values.cache.inMemory }}

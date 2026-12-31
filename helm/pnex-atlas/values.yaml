@@ -36,6 +36,10 @@ s3:
   # Empty = anonymous read of a public bucket.
   existingSecret: ""
 
+# -- Secret you manage, key `credentials.json`: the headers of each private
+# https source and the keys of each other bucket. Empty = none.
+credentialsSecret: ""
+
 image:
   repository: docker.io/shanisma/pnex-atlas
   # -- Defaults to .Chart.AppVersion. `digest` wins over `tag`.

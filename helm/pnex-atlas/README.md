@@ -1,6 +1,6 @@
 # pnex-atlas
 
-![Version: 0.5.0](https://img.shields.io/badge/Version-0.5.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.5.0](https://img.shields.io/badge/AppVersion-0.5.0-informational?style=flat-square)
+![Version: 0.6.0](https://img.shields.io/badge/Version-0.6.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.6.0](https://img.shields.io/badge/AppVersion-0.6.0-informational?style=flat-square)
 
 PNeX Atlas on Kubernetes — geocoder, routing, background map and public transport from files on S3. Each one is optional.
 
@@ -58,6 +58,7 @@ Kubernetes: `>=1.27.0-0`
 | cache.storageClass | string | `""` | Empty = `emptyDir` on the disk of the node. Otherwise each pod gets a volume of this StorageClass, deleted with the pod. |
 | channels | string | `""` | Folder of the Channels in your bucket, for the names of the regions: `s3://bucket/atlas/channels`. Empty = the public files on GitHub. |
 | clientHeader | string | `""` | Header where the proxy writes the address of the client, for the limit per client. Set it only behind a proxy that writes it: otherwise a client chooses its address. Empty behind a proxy = all the clients share one limit. |
+| credentialsSecret | string | `""` | Secret you manage, key `credentials.json`: the headers of each private https source and the keys of each other bucket. Empty = none. |
 | extraEnv | list | `[]` |  |
 | image.digest | string | `""` |  |
 | image.pullPolicy | string | `"IfNotPresent"` |  |
