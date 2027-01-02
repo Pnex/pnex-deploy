@@ -7,7 +7,7 @@
 {{- fail "s3.endpoint needs the S3 credentials in secrets.rustfsAccessKey and secrets.rustfsSecretKey (or secrets.existingSecret)" }}
 {{- end }}
 {{- if and .Values.pipelineWorker.enabled (not $s.existingSecret) (not (and $s.rustfsPipelineAccessKey $s.rustfsPipelineSecretKey)) }}
-{{- fail "s3.endpoint with pipelineWorker.enabled needs secrets.rustfsPipelineAccessKey and secrets.rustfsPipelineSecretKey (a key limited to org_*/datasets/ and org_*/pipeline-steps/, or the main one)" }}
+{{- fail "s3.endpoint with pipelineWorker.enabled needs secrets.rustfsPipelineAccessKey and secrets.rustfsPipelineSecretKey (a key limited to org_*/datasets/, org_*/pipeline-steps/ and org_*/analysis/, or the main one)" }}
 {{- end }}
 {{- if and .Values.pipelineWorker.streams.enabled (not $s.existingSecret) (not (and $s.rustfsStreamsAccessKey $s.rustfsStreamsSecretKey)) }}
 {{- fail "s3.endpoint with pipelineWorker.streams.enabled needs secrets.rustfsStreamsAccessKey and secrets.rustfsStreamsSecretKey (a key limited to org_*/pipeline-streams/, or the main one)" }}

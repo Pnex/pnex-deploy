@@ -45,7 +45,7 @@ yourself, keep them in an encrypted values file (sops) or point
 
 With `pipelineWorker.enabled`, the RustFS job also creates the worker's own
 storage identity (`rustfs-pipeline-access-key`, `rustfs-pipeline-secret-key`):
-it reaches `org_*/datasets/*` only, never the media or documents of an
+it reaches `org_*/datasets/*`, `org_*/pipeline-steps/*` and `org_*/analysis/*` only, never the media or documents of an
 organisation. With `secrets.existingSecret`, add both keys (≥ 20 and ≥ 40
 random characters).
 

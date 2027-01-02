@@ -101,7 +101,7 @@ spec:
             - { name: BUCKET, value: {{ .Values.rustfs.bucket | quote }} }
             - { name: ENDPOINT, value: "http://{{ $name }}:9000" }
             {{- if .Values.pipelineWorker.enabled }}
-            # The pipeline worker's own identity: datasets and step staging only, never media
+            # The pipeline worker's own identity: datasets, step staging and query objects only, never media
             # or documents (security.md SEC-61).
             - name: WORKER_ACCESS_KEY
               valueFrom:
@@ -153,7 +153,7 @@ spec:
                 admin "$ENDPOINT/rustfs/admin/v3/set-user-or-group-policy?policyName=$name&userOrGroup=$key&isGroup=false"
               }
               identity pnex-pipeline-worker "$WORKER_ACCESS_KEY" "$WORKER_SECRET_KEY" \
-                'org_*/datasets/*' 'org_*/pipeline-steps/*'
+                'org_*/datasets/*' 'org_*/pipeline-steps/*' 'org_*/analysis/*'
               {{- if .Values.pipelineWorker.streams.enabled }}
               identity pnex-pipeline-streams "$STREAMS_ACCESS_KEY" "$STREAMS_SECRET_KEY" \
                 'org_*/pipeline-streams/*'
