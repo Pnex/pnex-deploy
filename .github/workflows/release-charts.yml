@@ -24,5 +24,7 @@ jobs:
       - uses: helm/chart-releaser-action@v1
         with:
           charts_dir: helm
+          # A chart that changed with no new version must not stop the release of the others.
+          skip_existing: true
         env:
           CR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
